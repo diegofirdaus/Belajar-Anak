@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Jatah pemeriksaan esai 500/anak/hari — di `pengembangan`
+## Jatah pemeriksaan esai 500/anak/hari — SELESAI, dirilis atas permintaan pemilik
 
 - Laporan pemilik (28 Nov 2026, 21.51): anak terhenti "Jatah memeriksa jawaban esai hari ini sudah habis" saat mengerjakan isian Bahasa Inggris. Kode sudah benar (yang gagal dikembalikan); dugaan: paket isian berjumlah banyak dikerjakan berulang. Bawaan `AI_LIMIT_ESAI` 100 → **500** (Haiku, biaya sangat kecil). Uji `api13-test.mjs` disesuaikan.
 
