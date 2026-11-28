@@ -133,10 +133,13 @@ ok(r.status === 502 || r.status === 500 || r.status === 503, 'balasan AI rusak â
 ok((await jatahEsai()) === sebelum, 'AI gagal: jatah dikembalikan');
 r = await jawab2(2, 'Jakarta');
 ok(r.status === 200 && r.body.benar === true, 'dicoba lagi â†’ diperiksa');
-await tulis(`families/${A.uid}/pemakaian/${hari}`, { esai: { mapValue: { fields: { [raka.id]: { integerValue: '100' } } } } });
+await tulis(`families/${A.uid}/pemakaian/${hari}`, { esai: { mapValue: { fields: { [raka.id]: { integerValue: '499' } } } } });
 r = await jawab2(3, 'Merkurius');
-ok(r.status === 429 && r.body.message === 'Jatah memeriksa jawaban esai hari ini sudah habis. Besok bisa lagi, ya!', 'jatah 100 pemeriksaan per anak per hari', r.body);
-r = await jawab2(3, 'tidak tahu');
+ok(r.status === 200, 'jatah esai: pemeriksaan ke-500 masih boleh', r.status);
+await tulis(`families/${A.uid}/pemakaian/${hari}`, { esai: { mapValue: { fields: { [raka.id]: { integerValue: '500' } } } } });
+r = await jawab2(4, 'Merkurius');
+ok(r.status === 429 && r.body.message === 'Jatah memeriksa jawaban esai hari ini sudah habis. Besok bisa lagi, ya!', 'jatah 500 pemeriksaan per anak per hari', r.body);
+r = await jawab2(4, 'tidak tahu');
 ok(r.status === 200 && r.body.benar === false, 'jatah habis: "tidak tahu" tetap bisa (tanpa AI)');
 
 /* ---------- Soal mirip dari paket berisi esai ---------- */

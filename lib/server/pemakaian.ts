@@ -12,7 +12,7 @@ export const BATAS_PER_PEMAIN = () => angka(process.env.AI_LIMIT_PER_PLAYER, 20)
 export const BATAS_PER_KELUARGA = () => angka(process.env.AI_LIMIT_PER_FAMILY, 60);
 export const BATAS_RAPIKAN = () => angka(process.env.AI_LIMIT_RAPIKAN, 100);
 /** Pemeriksaan jawaban esai per anak per hari (terpisah dari jatah membuat soal). */
-export const BATAS_ESAI = () => angka(process.env.AI_LIMIT_ESAI, 100);
+export const BATAS_ESAI = () => angka(process.env.AI_LIMIT_ESAI, 500);
 /** Paket olimpiade/tantangan (model paling mahal) per anak per hari; ikut dihitung di jatah biasa juga. */
 export const BATAS_OLIMPIADE = () => angka(process.env.AI_LIMIT_OLIMPIADE, 3);
 

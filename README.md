@@ -48,7 +48,7 @@ Opsional (punya nilai bawaan):
 |---|---|---|
 | `AI_LIMIT_PER_PLAYER` / `AI_LIMIT_PER_FAMILY` | 20 / 60 | Jatah paket soal AI per anak / per keluarga per hari (WIB) |
 | `AI_LIMIT_RAPIKAN` | 100 | Jatah AI orang tua per keluarga per hari (rapikan, baca foto/PDF, salin bacaan, soal dari bacaan) |
-| `AI_LIMIT_ESAI` | 100 | Pemeriksaan jawaban esai per anak per hari |
+| `AI_LIMIT_ESAI` | 500 | Pemeriksaan jawaban esai per anak per hari |
 | `AI_LIMIT_OLIMPIADE` | 3 | Paket level Olimpiade/Soal Tantangan per anak per hari |
 | `AI_MODEL_OLIMPIADE` | `claude-opus-5-5` | Model pembuat soal Olimpiade/Soal Tantangan |
 | `AI_EFFORT_SULIT` | `high` | Effort untuk level sulit dan olimpiade |
