@@ -185,6 +185,15 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## Esai: "benar dengan catatan" + pemeriksa lebih adil — di `pengembangan`
+
+Keluhan anak-anak (29 Nov 2026): jawaban esai Bahasa Inggris yang maknanya benar dinilai salah ("the exams were starting in six weeks" untuk "Why was Jason worried?"; "eathealthy food" dianggap tidak ada). **Keputusan pemilik mengganti aturan dua tingkat** sebelumnya menjadi tiga:
+- 🟢 **Benar**: semua poin wajib ada. 🟡 **Benar dengan catatan**: sebagian (≥ 1) poin wajib ada, tanpa fakta keliru — **dihitung benar** (dapat hadiah), poin yang kurang tampil "+ Bisa dilengkapi: …" (bukan ✗), kartu & titik progres kuning. 🔴 **Salah**: tidak ada poin wajib, atau ada fakta keliru. Logika di `putuskanEsai` (`HasilEsai.catatan`), rekap di `rekapHasil`.
+- Layar hasil menampilkan "Benar X · Benar dengan catatan Y · Salah Z" untuk paket berisi esai. Dashboard: "✓ Benar dengan catatan" kuning (hilang kalau orang tua mengoreksi).
+- Pemeriksa: **Sonnet** (`AI_MODEL_ESAI`, effort low) menggantikan Haiku; bacaan/teks bersama ikut dikirim sebagai konteks; aturan makna tersirat, salah ketik/spasi, poin gabungan.
+- Poin wajib **maks 5** (dulu 2), prompt membuat satu fakta per poin ("sebutkan tiga hal" → tiga poin).
+- Uji: `api22-test.mjs`, `catatan-ui-test.js`; `esai-test.ts`, `api13-test.mjs`, `esai-ui-test.js` disesuaikan.
+
 ## Jatah pemeriksaan esai 500/anak/hari — SELESAI, dirilis atas permintaan pemilik
 
 - Laporan pemilik (28 Nov 2026, 21.51): anak terhenti "Jatah memeriksa jawaban esai hari ini sudah habis" saat mengerjakan isian Bahasa Inggris. Kode sudah benar (yang gagal dikembalikan); dugaan: paket isian berjumlah banyak dikerjakan berulang. Bawaan `AI_LIMIT_ESAI` 100 → **500** (Haiku, biaya sangat kecil). Uji `api13-test.mjs` disesuaikan.

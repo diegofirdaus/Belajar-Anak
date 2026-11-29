@@ -60,6 +60,13 @@ export function Hasil({
         <p className="muted">
           {pct}% benar · {paket.topik} · {paket.level === "pilihan" ? "soal pilihan" : `level ${labelLevel(paket.level, paket.mapel)}`}
         </p>
+        {paket.soal.some((q) => q.jenis === "esai") && (
+          <ul className="rekap-hasil" aria-label="Rincian hasil">
+            <li className="r-benar">Benar {benar - (hasil.catatan ?? 0)}</li>
+            <li className="r-catatan">Benar dengan catatan {hasil.catatan ?? 0}</li>
+            <li className="r-salah">Salah {n - benar}</li>
+          </ul>
+        )}
         {r.hadiah && <p className="reward-pop">{r.hadiah}</p>}
         {r.tambahan && <p className="extra">{r.tambahan}</p>}
         <p>{pesanHasil(nama, paket.level, benar, n, paket.mapel)}</p>

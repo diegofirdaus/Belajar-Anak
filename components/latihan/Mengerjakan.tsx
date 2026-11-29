@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { GambarSoal } from "@/components/GambarSoal";
 import { Pipo } from "@/components/Pipo";
 import { ApiFailure, api, apiMessage } from "@/lib/api";
-import { bisaDitambah } from "@/lib/esai";
+import { bisaDitambah, rekapHasil } from "@/lib/esai";
 import { KALIMAT_BENAR, labelLevel, teksHadiahSatu } from "@/lib/latihan";
 import type { Rewards } from "@/lib/rewards";
 import type { HasilJawab, PaketSesi } from "@/lib/soal";
@@ -17,7 +17,8 @@ const HURUF = "ABCDE";
 const kurangiGerak = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const acak = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
-export type AkhirSesi = NonNullable<HasilJawab["akhir"]>;
+/** Akhir sesi dari server + jumlah "benar dengan catatan" (soal esai) yang dihitung di HP. */
+export type AkhirSesi = NonNullable<HasilJawab["akhir"]> & { catatan?: number };
 
 /**
  * Mengerjakan soal (brief 7.6). Kunci dan penjelasan baru diterima dari server setelah anak menjawab.
@@ -87,7 +88,13 @@ export function Mengerjakan({
     setGalat(null);
     try {
       const r = await api.jawab(paket.sesiId, esai ? { pemainId, nomor: i, teks } : { pemainId, nomor: i, pilihan: k });
-      setJudul(r.benar ? acak(KALIMAT_BENAR[dunia]) : `Belum tepat, ${nama}. Tidak apa-apa!`);
+      setJudul(
+        r.benar
+          ? r.esai?.catatan
+            ? `Benar, ${nama}! Masih bisa dilengkapi sedikit.`
+            : acak(KALIMAT_BENAR[dunia])
+          : `Belum tepat, ${nama}. Tidak apa-apa!`,
+      );
       setHasil((lama) => lama.map((x, j) => (j === i ? r : x)));
       onRewards(r.rewards);
       if (r.benar && dunia === "pahlawan") setKena((x) => x + 1);
@@ -112,7 +119,7 @@ export function Mengerjakan({
       return;
     }
     const akhir = h?.akhir ?? { benar, n, bossKalah: false };
-    onSelesai(akhir);
+    onSelesai({ ...akhir, catatan: rekapHasil(hasil).catatan });
   }
 
   // Bacaan: bacaan paket (soal dari bacaan) atau teks bersama soal ini (kutipan/cerita/tabel untuk beberapa soal).
@@ -132,7 +139,7 @@ export function Mengerjakan({
       </div>
       <div className="dots" aria-hidden="true">
         {paket.soal.map((_, k) => (
-          <i key={k} className={hasil[k] ? (hasil[k]!.benar ? "ok" : "no") : k === i ? "now" : ""} />
+          <i key={k} className={hasil[k] ? (hasil[k]!.benar ? (hasil[k]!.esai?.catatan ? "catatan" : "ok") : "no") : k === i ? "now" : ""} />
         ))}
       </div>
 
@@ -220,7 +227,7 @@ export function Mengerjakan({
       </section>
 
       {h && (
-        <div ref={fb} className={h.benar ? "card fb" : "card fb bad"} tabIndex={-1} aria-live="polite">
+        <div ref={fb} className={h.benar ? (h.esai?.catatan ? "card fb catatan" : "card fb") : "card fb bad"} tabIndex={-1} aria-live="polite">
           <h3>{judul}</h3>
           {h.hadiah && (
             <p className="reward-pop" key={i}>
@@ -233,8 +240,9 @@ export function Mengerjakan({
                 {h.esai.poin
                   .filter((p) => p.wajib)
                   .map((p, k) => (
-                    <li key={k} className={p.ada ? "ada" : "belum"}>
-                      <span aria-hidden="true">{p.ada ? "✓" : "✗"}</span> {p.ada ? p.poin : `Belum ada: ${p.poin}`}
+                    <li key={k} className={p.ada ? "ada" : h.esai?.catatan ? "lengkapi" : "belum"}>
+                      <span aria-hidden="true">{p.ada ? "✓" : h.esai?.catatan ? "+" : "✗"}</span>{" "}
+                      {p.ada ? p.poin : h.esai?.catatan ? `Bisa dilengkapi: ${p.poin}` : `Belum ada: ${p.poin}`}
                     </li>
                   ))}
               </ul>

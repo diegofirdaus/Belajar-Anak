@@ -113,7 +113,7 @@ const ok = (c, n, x = '') => { console.log(`${c ? 'LULUS' : 'GAGAL'}  ${n}${x !=
   const k1 = p.locator('.pv-q').nth(1);
   ok(await k1.getByLabel('Contoh jawaban').inputValue() === 'Fotosintesis adalah proses tumbuhan membuat makanan sendiri dengan bantuan cahaya matahari dan menghasilkan oksigen.', 'contoh jawaban bisa diedit');
   ok(await k1.getByLabel('Soal 2, poin wajib 1').inputValue() === 'Tumbuhan membuat makanan sendiri' && await k1.getByLabel('Soal 2, poin pelengkap 1').inputValue() === 'Menghasilkan oksigen', 'poin wajib & pelengkap tampil di kolom');
-  ok((await k1.getByRole('button', { name: '+ Tambah poin wajib' }).count()) === 0 && await k1.getByRole('button', { name: '+ Tambah poin pelengkap' }).isVisible(), 'poin wajib sudah 2 (maks): tombol tambah hilang');
+  ok(await k1.getByRole('button', { name: '+ Tambah poin wajib' }).isVisible() && await k1.getByRole('button', { name: '+ Tambah poin pelengkap' }).isVisible(), 'poin wajib 2 (maks 5): masih bisa ditambah');
   await k1.getByLabel('Soal 2, poin wajib 2').fill('Butuh sinar matahari');
   ok((await p.getByText('Jawaban dibuat AI. Mohon dicek.').count()) === 1, 'mengedit kunci esai: tanda AI hilang di soal itu');
   const k2 = p.locator('.pv-q').nth(2);
