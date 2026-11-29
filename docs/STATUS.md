@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## PDF panjang per 2 halaman, paket 100 soal, mapel Seni Budaya — di `pengembangan`
+## PDF panjang per 2 halaman, paket 100 soal, mapel Seni Budaya — SELESAI, dirilis langsung atas permintaan pemilik
 
 Pemilik mengirim "LATIHAN SOAL PTS SENI BUDAYA 7" (64 soal, 5 halaman, banyak gambar not balok/recorder) (29 Nov 2026).
 - `SOAL_PER_PAKET_MAKS` 50 → **100**. Mapel **Seni Budaya** di SD/SMP/SMA.
