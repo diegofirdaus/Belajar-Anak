@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Esai: "benar dengan catatan" + pemeriksa lebih adil — di `pengembangan`
+## Esai: "benar dengan catatan" + pemeriksa lebih adil — SELESAI, dirilis langsung atas permintaan pemilik
 
 Keluhan anak-anak (29 Nov 2026): jawaban esai Bahasa Inggris yang maknanya benar dinilai salah ("the exams were starting in six weeks" untuk "Why was Jason worried?"; "eathealthy food" dianggap tidak ada). **Keputusan pemilik mengganti aturan dua tingkat** sebelumnya menjadi tiga:
 - 🟢 **Benar**: semua poin wajib ada. 🟡 **Benar dengan catatan**: sebagian (≥ 1) poin wajib ada, tanpa fakta keliru — **dihitung benar** (dapat hadiah), poin yang kurang tampil "+ Bisa dilengkapi: …" (bukan ✗), kartu & titik progres kuning. 🔴 **Salah**: tidak ada poin wajib, atau ada fakta keliru. Logika di `putuskanEsai` (`HasilEsai.catatan`), rekap di `rekapHasil`.
