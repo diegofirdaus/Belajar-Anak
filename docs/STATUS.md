@@ -185,6 +185,13 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## PDF panjang per 2 halaman, paket 100 soal, mapel Seni Budaya — di `pengembangan`
+
+Pemilik mengirim "LATIHAN SOAL PTS SENI BUDAYA 7" (64 soal, 5 halaman, banyak gambar not balok/recorder) (29 Nov 2026).
+- `SOAL_PER_PAKET_MAKS` 50 → **100**. Mapel **Seni Budaya** di SD/SMP/SMA.
+- PDF > 2 halaman dibaca **per 2 halaman, 3 bagian serentak** (`bacaPdfBertahap` di editor, `jumlahHalamanPdf` di `lib/pdfHalaman.ts`); `bacaFotoSchema.halaman` + prompt "baca HANYA soal yang DIMULAI di halaman …" (soal yang berlanjut ke halaman berikut tetap disambung; "foto" = nomor halaman asli). Rentang tanpa soal = 200 kosong. Bagian yang gagal dilaporkan, bagian lain tetap dipakai; hasil > 100 soal dipotong dengan catatan.
+- Uji: `api23-test.mjs`, `dokumen-ui-test.js` (PDF sah 5 halaman → 3 permintaan, urutan benar, gambar halaman 3). `api9-test.mjs` disesuaikan (nomor di luar batas = 100).
+
 ## Esai: "benar dengan catatan" + pemeriksa lebih adil — SELESAI, dirilis langsung atas permintaan pemilik
 
 Keluhan anak-anak (29 Nov 2026): jawaban esai Bahasa Inggris yang maknanya benar dinilai salah ("the exams were starting in six weeks" untuk "Why was Jason worried?"; "eathealthy food" dianggap tidak ada). **Keputusan pemilik mengganti aturan dua tingkat** sebelumnya menjadi tiga:

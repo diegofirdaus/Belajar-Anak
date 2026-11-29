@@ -420,7 +420,7 @@ export function promptSoalBacaan(p: {
  * Membaca foto soal (buku, LKS, tulisan tangan) untuk soal pilihan orang tua.
  * Isi foto diperlakukan sebagai data. Identitas siswa di foto tidak disalin.
  */
-export function promptBacaFoto(p: { kelas: number; mapel: string; jumlah: number; pdf?: boolean }): string {
+export function promptBacaFoto(p: { kelas: number; mapel: string; jumlah: number; pdf?: boolean; halaman?: { dari: number; sampai: number } }): string {
   const u = usia(p.kelas);
   const mapel = p.mapel !== "Lainnya" ? `, mata pelajaran ${p.mapel}` : "";
   const sumber = p.pdf
@@ -430,9 +430,17 @@ export function promptBacaFoto(p: { kelas: number; mapel: string; jumlah: number
     ? `   - Untuk soal "perluGambar": true, isi "gambar" dengan letak gambar itu di dokumen: "foto" = nomor halaman PDF (1 = halaman pertama), lalu kotak "x1","y1" (kiri atas) dan "x2","y2" (kanan bawah) dalam skala 0-1000 terhadap lebar dan tinggi halaman itu. Kotak mencakup seluruh gambar beserta labelnya, tanpa teks soal dan pilihan. Untuk soal lain, semua angka "gambar" 0.`
     : `   - Untuk soal "perluGambar": true, isi "gambar" dengan letak gambar itu di foto: "foto" = nomor foto (1 = foto pertama), lalu kotak "x1","y1" (kiri atas) dan "x2","y2" (kanan bawah) dalam skala 0-1000 terhadap lebar dan tinggi foto. Kotak mencakup seluruh gambar beserta labelnya, tanpa teks soal dan pilihan. Untuk soal lain, semua angka "gambar" 0.`;
   const kata = p.pdf ? "dokumen" : "foto";
+  const rentang = p.pdf && p.halaman
+    ? [
+        `PENTING: dokumen ini dibaca bertahap. Kali ini baca HANYA soal yang DIMULAI di halaman ${p.halaman.dari}${p.halaman.sampai > p.halaman.dari ? `–${p.halaman.sampai}` : ""}. Soal yang dimulai di halaman lain jangan ditulis.`,
+        `Kalau soal terakhir di rentang ini berlanjut ke halaman berikutnya, baca lanjutannya dan tulis lengkap. Teks bersama yang dimulai di halaman sebelumnya boleh dibaca dari halaman itu.`,
+        `Untuk letak gambar, "foto" tetap nomor halaman asli di dokumen.`,
+      ]
+    : [];
   return [
     sumber,
-    `Tugas: baca semua soal di ${kata}, urut sesuai halaman, kolom, dan nomornya, lalu tulis sebagai soal terstruktur di "soal":`,
+    ...rentang,
+    `Tugas: baca semua soal di ${kata}${rentang.length ? " (pada rentang halaman di atas)" : ""}, urut sesuai halaman, kolom, dan nomornya, lalu tulis sebagai soal terstruktur di "soal":`,
     ...aturanEsai(u, "   "),
     ...aturanTeksBersama("   - "),
     `   - Soal yang terpotong ke halaman/${p.pdf ? "halaman" : "foto"} berikutnya (misalnya pilihan jawabannya ada di halaman sebelah) disambung menjadi satu soal. Soal yang benar-benar tidak lengkap karena halaman lanjutannya tidak ada tetap ditulis seadanya; tambahkan "[lanjutan soal tidak ada di ${kata}]" di akhir "q".`,

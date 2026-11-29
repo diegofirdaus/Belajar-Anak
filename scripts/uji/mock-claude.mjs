@@ -67,6 +67,15 @@ http.createServer((req, res) => {
       { q: 'Kunci di luar rentang?', options: ['a', 'b', 'c', 'd'], answer: 7, explain: 'x' }, soal(2),
       { q: 'Pilihan kembar?', options: ['a', 'A', 'c', 'd'], answer: 0, explain: 'x' }, soal(3),
     ] }));
+    if (prompt.includes('Dokumen PDF di atas') && prompt.includes('dibaca bertahap')) {
+      // PDF panjang per rentang halaman: soal diberi label halamannya; halaman 5 tidak berisi soal baru.
+      const m = /DIMULAI di halaman (\d+)(?:–(\d+))?/.exec(prompt);
+      const dari = Number(m[1]);
+      const sampai = Number(m[2] ?? m[1]);
+      if (dari === 5) return pesan(JSON.stringify({ soal: [] }));
+      const satu = (no) => ({ jenis: 'pilihan', q: `Soal halaman ${no}?`, options: ['Benar', 'Salah A', 'Salah B', 'Salah C'], answer: 0, explain: '', keyGuessed: true, optionsAdded: false, perluGambar: no === 3, tandaFoto: -1, gambar: no === 3 ? { foto: 3, x1: 100, y1: 100, x2: 500, y2: 500 } : { foto: 0, x1: 0, y1: 0, x2: 0, y2: 0 }, contohJawaban: '', poinWajib: [], poinPelengkap: [], teksBersama: '' });
+      return pesan(JSON.stringify({ soal: Array.from({ length: sampai - dari + 1 }, (_, i) => satu(dari + i)) }));
+    }
     if (prompt.includes('Dokumen PDF di atas')) {
       const dok = isi.filter((x) => x.type === 'document');
       return pesan(JSON.stringify({

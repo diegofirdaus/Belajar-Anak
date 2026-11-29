@@ -117,7 +117,10 @@ export const api = {
     }).then((r) => r.paket),
   hapusPaket: (sesi: string, id: string) =>
     call<{ ok: true }>(`/api/admin/soal-pilihan/${encodeURIComponent(id)}`, { method: "DELETE", headers: adminHeader(sesi) }),
-  bacaFoto: (sesi: string, b: { kelas: number; mapel: string; gambar?: { media_type: "image/jpeg"; data: string }[]; pdf?: { data: string } }) =>
+  bacaFoto: (
+    sesi: string,
+    b: { kelas: number; mapel: string; gambar?: { media_type: "image/jpeg"; data: string }[]; pdf?: { data: string }; halaman?: { dari: number; sampai: number } },
+  ) =>
     call<{ teks: string; soal: SoalPilihan[]; kotak: (Kotak | null)[]; tanda?: (number | null)[]; dilewati?: string[] }>("/api/admin/baca-foto", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   salinBacaan: (sesi: string, b: { kelas: number; mapel: string; gambar?: { media_type: "image/jpeg"; data: string }[]; pdf?: { data: string } }) =>
     call<{ teks: string }>("/api/admin/salin-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }).then((r) => r.teks),

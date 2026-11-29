@@ -22,6 +22,17 @@ function muatPdfJs(): Promise<PdfJs> {
   return muatan;
 }
 
+/** Jumlah halaman PDF (untuk membaca PDF panjang per rentang halaman). */
+export async function jumlahHalamanPdf(data: Uint8Array): Promise<number> {
+  const pdfjs = await muatPdfJs();
+  const tugas = pdfjs.getDocument({ data: data.slice() });
+  try {
+    return (await tugas.promise).numPages;
+  } finally {
+    await tugas.destroy();
+  }
+}
+
 /** Sisi terpanjang gambar halaman (sama dengan foto yang dikirim ke AI). */
 const SISI = 1568;
 
