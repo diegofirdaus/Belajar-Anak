@@ -7,6 +7,7 @@ import { ApiError, handle, json } from "@/lib/server/http";
 import { ambilJatahEsai, catatAi, kembalikanJatahEsai } from "@/lib/server/pemakaian";
 import { getPlayer } from "@/lib/server/players";
 import { bacaSoalSesi, jawabSoal } from "@/lib/server/sesi";
+import { bacaanPaket } from "@/lib/server/soalPilihan";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -27,7 +28,7 @@ export function POST(req: Request, ctx: Ctx) {
     if (pilihan !== undefined) return json(await jawabSoal(familyId, pemainId, id, nomor, { pilihan }));
 
     const jawaban = (teks ?? "").trim();
-    const { soal, mapel, sudahDijawab } = await bacaSoalSesi(familyId, pemainId, id, nomor);
+    const { soal, mapel, sudahDijawab, setId } = await bacaSoalSesi(familyId, pemainId, id, nomor);
     if (soal.jenis !== "esai" || !soal.esai) throw new ApiError("tidak_valid", "Jawaban tidak dikenal.");
     const kunci = soal.esai;
     // Ketukan ulang: hasil pertama dikembalikan tanpa memeriksa lagi.
@@ -38,12 +39,15 @@ export function POST(req: Request, ctx: Ctx) {
     if (!jawabanKosong(jawaban)) {
       if (!aiTersedia()) throw new ApiError("ai_belum_siap");
       const pemain = await getPlayer(familyId, pemainId);
+      // Konteks: teks bersama soal ini, atau bacaan paket "soal dari bacaan".
+      const bacaan = soal.stimulus ?? (setId ? await bacaanPaket(familyId, setId) : undefined);
       const { tanggal } = await ambilJatahEsai(familyId, pemainId);
       try {
         const hasil = await mintaJson({
           model: MODEL_PERIKSA_ESAI(),
-          prompt: promptPeriksaEsai({ kelas: pemain.kelas, mapel, soal: soal.q, contoh: kunci.contoh, poin: daftarPoin(kunci), jawaban }),
+          prompt: promptPeriksaEsai({ kelas: pemain.kelas, mapel, soal: soal.q, contoh: kunci.contoh, poin: daftarPoin(kunci), jawaban, bacaan }),
           skema: SKEMA_PERIKSA_ESAI,
+          effort: "low",
         });
         ({ benar, hasil: esai } = putuskanEsai(kunci, jawaban, hasil.data));
         await catatAi(familyId, { jenis: "periksa_esai", pemainId, model: hasil.model, hasil: benar ? "benar" : "belum_tepat", pemakaian: hasil.pemakaian });

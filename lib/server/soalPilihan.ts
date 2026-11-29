@@ -83,6 +83,13 @@ export async function paketUntukKelas(familyId: string, kelas: number): Promise<
     .map((p) => ({ id: p.id, title: p.title, subject: p.subject, n: p.questions.length }));
 }
 
+/** Bacaan paket "soal dari bacaan" (untuk konteks pemeriksaan esai), atau undefined. */
+export async function bacaanPaket(familyId: string, id: string): Promise<string | undefined> {
+  const d = await koleksi(familyId).doc(id).get();
+  const x = d.data();
+  return x?.dariBacaan === true && typeof x.sourceText === "string" && x.sourceText.trim() ? x.sourceText : undefined;
+}
+
 /** Paket lengkap untuk dikerjakan pemain. Hanya paket untuk kelas pemain itu. */
 export async function ambilPaketUntuk(familyId: string, id: string, kelas: number): Promise<PaketPilihan> {
   const d = await koleksi(familyId).doc(id).get();

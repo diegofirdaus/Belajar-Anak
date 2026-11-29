@@ -815,3 +815,19 @@ textarea.teks-bacaan { min-height: 220px; }
 
 /* Teks bersama di kartu "Cek dulu" */
 .stimulus-edit textarea { min-height: 140px; background: var(--soft); }
+
+/* Esai "benar dengan catatan": dihitung benar, tampil kuning (keputusan pemilik 29 Nov 2026). */
+:root { --catatan: #d99a00; --catatan-text: #7a5200; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --catatan: #f2b53a; --catatan-text: #f5c451; }
+}
+:root[data-theme="dark"] { --catatan: #f2b53a; --catatan-text: #f5c451; }
+.fb.catatan { border-left-color: var(--catatan); }
+.fb.catatan h3 { color: var(--catatan-text); }
+.esai-hasil .lengkapi { color: var(--catatan-text); font-weight: 700; }
+.dots i.catatan { background: var(--catatan); }
+.rekap-hasil { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin: 4px 0 0; padding: 0; list-style: none; font-weight: 700; }
+.rekap-hasil .r-benar { color: var(--good-text); }
+.rekap-hasil .r-catatan { color: var(--catatan-text); }
+.rekap-hasil .r-salah { color: var(--bad); }
+.teks-catatan { color: var(--catatan-text); }

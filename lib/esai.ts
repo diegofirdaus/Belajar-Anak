@@ -1,5 +1,6 @@
 // Soal esai pada soal pilihan orang tua (STATUS "BERIKUTNYA" no. 2). Logika murni, dipakai server dan browser.
-// AI hanya menilai per poin (ada/tidak + kutipan + fakta keliru). Keputusan benar/belum tepat dihitung di sini.
+// AI hanya menilai per poin (ada/tidak + kutipan + fakta keliru). Keputusan dihitung di sini:
+// benar (semua poin wajib), benar dengan catatan (sebagian poin wajib), atau belum tepat.
 import type { KunciEsai } from "./soalPilihan";
 
 export type HasilPoin = { poin: string; wajib: boolean; ada: boolean; kutipan: string };
@@ -12,6 +13,8 @@ export type HasilEsai = {
   contoh: string;
   /** Diisi kalau orang tua mengoreksi hasilnya di dashboard. */
   koreksi?: boolean;
+  /** Benar dengan catatan: sebagian poin wajib ada (dihitung benar, tampil kuning). */
+  catatan?: boolean;
 };
 
 /** Daftar poin yang dikirim ke AI, berurutan: wajib dulu, lalu pelengkap. Nomor mulai 1. */
@@ -56,7 +59,9 @@ export function kutipanCocok(kutipan: string, teks: string): boolean {
 type PoinAi = { nomor?: unknown; ada?: unknown; kutipan?: unknown };
 
 /**
- * Keputusan akhir dari hasil AI (STATUS no. 2): **Benar** = semua poin wajib ada DAN tidak ada fakta keliru.
+ * Keputusan akhir dari hasil AI. Tanpa fakta keliru: semua poin wajib ada → **benar**; sebagian (≥ 1) ada →
+ * **benar dengan catatan** (dihitung benar, poin yang kurang jadi catatan; keputusan pemilik 29 Nov 2026);
+ * tidak ada sama sekali → belum tepat. Ada fakta keliru → belum tepat.
  * Poin yang dinilai "ada" tanpa kutipan yang cocok dengan jawaban anak dianggap tidak ada.
  * Hasil AI yang tidak lengkap/rusak membuat poin itu dianggap tidak ada (aman: belum tepat).
  */
@@ -71,8 +76,11 @@ export function putuskanEsai(kunci: KunciEsai, teks: string, ai: unknown): { ben
   });
   const keliru =
     data.faktaKeliru === true ? (typeof data.keliru === "string" && data.keliru.trim() ? data.keliru.trim().slice(0, 300) : "Ada fakta yang keliru.") : null;
-  const benar = poin.filter((p) => p.wajib).every((p) => p.ada) && !keliru;
-  return { benar, hasil: { teks, poin, keliru, contoh: kunci.contoh } };
+  const wajib = poin.filter((p) => p.wajib);
+  const semua = wajib.every((p) => p.ada);
+  const sebagian = !semua && wajib.some((p) => p.ada);
+  const benar = !keliru && (semua || sebagian);
+  return { benar, hasil: { teks, poin, keliru, contoh: kunci.contoh, ...(benar && sebagian ? { catatan: true } : {}) } };
 }
 
 /** Hasil untuk jawaban kosong / "tidak tahu" (tanpa AI). */
@@ -82,6 +90,20 @@ export function hasilKosong(kunci: KunciEsai, teks: string): HasilEsai {
 
 /** Poin pelengkap yang belum disebut: "Bisa ditambah: …". */
 export const bisaDitambah = (h: HasilEsai) => h.poin.filter((p) => !p.wajib && !p.ada).map((p) => p.poin);
+
+/** Jumlah per jenis hasil satu sesi: benar penuh, benar dengan catatan, salah. */
+export function rekapHasil(daftar: ({ benar: boolean; esai?: HasilEsai | null } | null | undefined)[]) {
+  let benar = 0;
+  let catatan = 0;
+  let salah = 0;
+  for (const x of daftar) {
+    if (!x) continue;
+    if (!x.benar) salah++;
+    else if (x.esai?.catatan) catatan++;
+    else benar++;
+  }
+  return { benar, catatan, salah };
+}
 
 /** Satu soal di detail latihan untuk orang tua. Soal esai membawa jawaban anak dan hasil per poin. */
 export type DetailSoal = {

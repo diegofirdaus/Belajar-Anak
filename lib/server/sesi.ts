@@ -92,13 +92,13 @@ export async function bacaSoalSesi(
   pemainId: string,
   sesiId: string,
   nomor: number,
-): Promise<{ soal: Soal; mapel: string; sudahDijawab: boolean }> {
+): Promise<{ soal: Soal; mapel: string; sudahDijawab: boolean; setId: string | null }> {
   const d = await pemainRef(familyId, pemainId).collection("sesi").doc(sesiId).get();
   if (!d.exists) throw new ApiError("tidak_ditemukan");
   const s = d.data() as DataSesi;
   const soal = s.soal[nomor];
   if (!soal) throw new ApiError("tidak_valid", "Jawaban tidak dikenal.");
-  return { soal, mapel: s.mapel, sudahDijawab: Boolean(s.jawaban?.[String(nomor)]) };
+  return { soal, mapel: s.mapel, sudahDijawab: Boolean(s.jawaban?.[String(nomor)]), setId: s.setId ?? null };
 }
 type DataSesi = {
   sumber: SumberSoal;

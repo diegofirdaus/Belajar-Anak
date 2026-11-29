@@ -15,7 +15,7 @@ export const PAKET_MAKS = 100;
 
 /** Batas soal esai (STATUS "BERIKUTNYA" no. 2). */
 export const ESAI_JAWABAN_MAKS = 500;
-export const POIN_WAJIB_MAKS = 2;
+export const POIN_WAJIB_MAKS = 5;
 export const POIN_PELENGKAP_MAKS = 3;
 export const POIN_HURUF_MAKS = 200;
 

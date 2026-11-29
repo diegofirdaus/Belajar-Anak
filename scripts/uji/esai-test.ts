@@ -1,7 +1,7 @@
 // Uji logika soal esai (STATUS "BERIKUTNYA" no. 2): keputusan per poin, penjaga kutipan, jawaban kosong,
 // skema soal pilihan esai, dan pengurangan hadiah saat orang tua menandai salah.
 // Jalankan: npx tsx scripts/uji/esai-test.ts
-import { bisaDitambah, daftarPoin, hasilKosong, jawabanKosong, kutipanCocok, putuskanEsai } from "../../lib/esai";
+import { rekapHasil, bisaDitambah, daftarPoin, hasilKosong, jawabanKosong, kutipanCocok, putuskanEsai } from "../../lib/esai";
 import { kurangiHadiah, terapkanJawabanBenar } from "../../lib/latihan";
 import { emptyRewards } from "../../lib/rewards";
 import { soalPilihanSchema } from "../../lib/soalPilihan";
@@ -30,7 +30,10 @@ ok(bisaDitambah(r.hasil).join() === "Menghasilkan oksigen", "pelengkap yang hila
 ok(r.hasil.contoh === kunci.contoh && r.hasil.teks === jawab, "hasil membawa contoh & jawaban anak");
 
 r = putuskanEsai(kunci, jawab, { poin: [{ nomor: 1, ada: true, kutipan: "Tumbuhan bikin makanannya sendiri" }, { nomor: 2, ada: false, kutipan: "" }], faktaKeliru: false, keliru: "" });
-ok(!r.benar, "satu poin wajib hilang → belum tepat");
+ok(r.benar && r.hasil.catatan === true, "sebagian poin wajib ada → benar dengan catatan (dihitung benar)");
+r = putuskanEsai(kunci, jawab, { poin: [{ nomor: 1, ada: false, kutipan: "" }, { nomor: 2, ada: false, kutipan: "" }], faktaKeliru: false, keliru: "" });
+ok(!r.benar && !r.hasil.catatan, "tidak ada poin wajib → belum tepat");
+ok(JSON.stringify(rekapHasil([{ benar: true }, { benar: true, esai: { ...r.hasil, catatan: true } }, { benar: false }, null])) === '{"benar":1,"catatan":1,"salah":1}', "rekap: benar / benar dengan catatan / salah");
 
 r = putuskanEsai(kunci, jawab, {
   poin: [{ nomor: 1, ada: true, kutipan: "Tumbuhan bikin makanannya sendiri" }, { nomor: 2, ada: true, kutipan: "sinar matahari" }],
@@ -68,7 +71,8 @@ ok(soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai"
 ok(!soalPilihanSchema.safeParse({ ...dasar, options: ["a", "b"], answer: 0, jenis: "esai", esai: kunci }).success, "skema: esai dengan pilihan ditolak");
 ok(!soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai" }).success, "skema: esai tanpa kunci ditolak");
 ok(!soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai", esai: { ...kunci, wajib: [] } }).success, "skema: esai tanpa poin wajib ditolak");
-ok(!soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai", esai: { ...kunci, wajib: ["a", "b", "c"] } }).success, "skema: poin wajib maks 2");
+ok(soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai", esai: { ...kunci, wajib: ["a", "b", "c", "d", "e"] } }).success, "skema: poin wajib boleh 5 (satu fakta per poin)");
+ok(!soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai", esai: { ...kunci, wajib: ["a", "b", "c", "d", "e", "f"] } }).success, "skema: poin wajib maks 5");
 ok(!soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0, jenis: "esai", esai: { ...kunci, pelengkap: ["a", "b", "c", "d"] } }).success, "skema: poin pelengkap maks 3");
 ok(!soalPilihanSchema.safeParse({ ...dasar, options: [], answer: 0 }).success, "skema: pilihan ganda tanpa pilihan ditolak");
 ok(!soalPilihanSchema.safeParse({ ...dasar, options: ["a", "b"], answer: 0, esai: kunci }).success, "skema: kunci esai di soal pilihan ganda ditolak");

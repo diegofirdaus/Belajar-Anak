@@ -677,7 +677,10 @@ function SoalEsaiRiwayat({
       ) : (
         <>
           <p className="small">
-            Jawaban {nama}: <b>{benar ? "✓ Benar" : "✗ Belum tepat"}</b>
+            Jawaban {nama}:{" "}
+            <b className={benar && e.catatan && !e.koreksi ? "teks-catatan" : undefined}>
+              {benar ? (e.catatan && !e.koreksi ? "✓ Benar dengan catatan" : "✓ Benar") : "✗ Belum tepat"}
+            </b>
             {e.koreksi && <span className="muted"> (dikoreksi orang tua)</span>}
           </p>
           <blockquote className="esai-kutip">{e.teks || <span className="muted">(kosong)</span>}</blockquote>
