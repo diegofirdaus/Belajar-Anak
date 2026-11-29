@@ -33,7 +33,7 @@ export function POST(req: Request) {
     try {
       const hasil = await mintaJson({
         model: MODEL_BACA_FOTO(),
-        prompt: promptBacaFoto({ kelas: p.kelas, mapel: p.mapel, jumlah: p.gambar?.length ?? 1, pdf: Boolean(p.pdf) }),
+        prompt: promptBacaFoto({ kelas: p.kelas, mapel: p.mapel, jumlah: p.gambar?.length ?? 1, pdf: Boolean(p.pdf), halaman: p.pdf ? p.halaman : undefined }),
         skema: SKEMA_BACA_FOTO,
         gambar: p.gambar,
         pdf: p.pdf?.data,
@@ -56,7 +56,8 @@ export function POST(req: Request) {
       // Salinan teks untuk kolom "Soal" disusun dari soal terstruktur (AI tidak menulis dua kali).
       const teks = tulisTeksSoal(soal).slice(0, TEKS_ADMIN_MAKS);
       await catatAi(familyId, { jenis: p.pdf ? "baca_pdf" : "baca_foto", model: hasil.model, hasil: soal.length ? "ok" : "kurang_lengkap", pemakaian: hasil.pemakaian });
-      if (!soal.length) throw new ApiError("kurang_lengkap", `Tidak ada soal yang terbaca dari ${p.pdf ? "PDF" : "foto"}.`);
+      // Rentang halaman PDF boleh kosong (mis. halaman lanjutan); bacaan utuh tanpa soal = gagal.
+      if (!soal.length && !p.halaman) throw new ApiError("kurang_lengkap", `Tidak ada soal yang terbaca dari ${p.pdf ? "PDF" : "foto"}.`);
       // Usulan kotak gambar per soal (sejajar dengan `soal`) untuk dipotong di browser dari foto yang masih ada di HP.
       return json({ teks, soal, kotak: hasilSoal.map((x) => x.kotak), tanda: hasilSoal.map((x) => x.tanda), dilewati: saring.dilewati });
     } catch (e) {

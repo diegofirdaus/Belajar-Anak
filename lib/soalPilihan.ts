@@ -7,7 +7,7 @@ export const JUDUL_MAKS = 60;
 export const TEKS_ADMIN_MAKS = 20_000;
 /** Panjang maksimal teks bersama per soal. */
 export const STIMULUS_MAKS = 5_000;
-export const SOAL_PER_PAKET_MAKS = 50;
+export const SOAL_PER_PAKET_MAKS = 100;
 /** Soal pilihan orang tua boleh punya sampai 5 pilihan (A–E), seperti banyak buku/LKS SMP-SMA. */
 export const PILIHAN_MAKS = 5;
 export const HURUF_PILIHAN = "ABCDE";
@@ -272,6 +272,12 @@ export const bacaFotoSchema = z
           .refine((d) => d.startsWith("JVBERi"), "File itu bukan PDF."),
       })
       .strict()
+      .optional(),
+    /** PDF panjang dibaca per rentang halaman (nomor 1, 2, …) supaya tiap permintaan cepat selesai. */
+    halaman: z
+      .object({ dari: z.number().int().min(1).max(500), sampai: z.number().int().min(1).max(500) })
+      .strict()
+      .refine((h) => h.dari <= h.sampai, "Rentang halaman tidak sah.")
       .optional(),
   })
   .strict()

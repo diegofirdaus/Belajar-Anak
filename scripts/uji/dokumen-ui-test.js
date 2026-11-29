@@ -47,14 +47,18 @@ const wordSoal = docx([
   `<w:p><w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:t>Nama:</w:t></mc:Choice><mc:Fallback><w:p><w:r><w:t>SALINAN-CADANGAN</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent></w:r></w:p>`,
 ].join(''));
 
-/** PDF satu halaman 600×800 pt yang sah (xref benar) dengan isi gambar `isi` (operator PDF). */
-function buatPdf(isi) {
+/** PDF sah (xref benar) 600×800 pt; `isi` operator PDF untuk halaman 1; `jumlah` halaman (sisanya kosong). */
+function buatPdf(isi, jumlah = 1) {
+  const halaman = Array.from({ length: jumlah }, (_, i) => 3 + i * 2);
   const obj = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << >> >>',
-    `<< /Length ${Buffer.byteLength(isi)} >>\nstream\n${isi}\nendstream`,
+    `<< /Type /Pages /Kids [${halaman.map((n) => `${n} 0 R`).join(' ')}] /Count ${jumlah} >>`,
   ];
+  for (let i = 0; i < jumlah; i++) {
+    const konten = i === 0 ? isi : '0 0 1 rg 10 10 20 20 re f';
+    obj.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents ${halaman[i] + 1} 0 R /Resources << >> >>`);
+    obj.push(`<< /Length ${Buffer.byteLength(konten)} >>\nstream\n${konten}\nendstream`);
+  }
   let out = '%PDF-1.4\n';
   const posisi = [];
   obj.forEach((o, i) => { posisi.push(Buffer.byteLength(out)); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
@@ -145,6 +149,19 @@ function buatPdf(isi) {
   await kg.locator('.gambar-editor').waitFor();
   ok(await kg.getByRole('button', { name: 'Potong ulang' }).isVisible(), 'potongan dari PDF terpasang di soal');
   await p.screenshot({ path: `${out}/dok-pdf-gambar.png`, fullPage: true });
+
+  // ---------- PDF panjang (5 halaman): dibaca per 2 halaman (3 bagian), digabung berurutan ----------
+  await batal();
+  await baru();
+  let nPanjang = semuaPermintaan().length;
+  await input().setInputFiles([{ name: 'lks-panjang.pdf', mimeType: 'application/pdf', buffer: buatPdf('1 0 0 rg 60 400 240 320 re f', 5) }]);
+  await p.locator('.toast', { hasText: '4 soal terbaca dari PDF' }).waitFor({ timeout: 20000 });
+  const bagianPdf = semuaPermintaan().slice(nPanjang).map((b) => /DIMULAI di halaman (\d+(?:–\d+)?)/.exec(b.messages[0].content.find((x) => x.type === 'text').text)?.[1]).sort();
+  ok(JSON.stringify(bagianPdf) === '["1–2","3–4","5"]', 'PDF 5 halaman: 3 permintaan (hlm 1–2, 3–4, 5)', JSON.stringify(bagianPdf));
+  const judulSoal = await p.locator('.pv-q > p').allInnerTexts();
+  ok(judulSoal.length === 4 && judulSoal.map((t) => t.replace(/^\d+\.\s*/, '')).join('|') === 'Soal halaman 1?|Soal halaman 2?|Soal halaman 3?|Soal halaman 4?', 'hasil digabung berurutan; halaman tanpa soal tidak dianggap gagal', judulSoal.join('|'));
+  ok((await p.getByLabel('Soal', { exact: true }).inputValue()).startsWith('1. Soal halaman 1?') && (await p.getByLabel('Soal', { exact: true }).inputValue()).includes('4. Soal halaman 4?'), 'teks kolom Soal bernomor berurutan');
+  ok(await p.locator('.pv-q').nth(2).locator('.potong').isVisible(), 'gambar dari halaman 3 diusulkan dipotong');
 
   // PDF terlalu besar: ditolak di HP tanpa dikirim
   n = semuaPermintaan().length;

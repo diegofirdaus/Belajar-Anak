@@ -9,13 +9,14 @@ import { GambarSoal } from "@/components/GambarSoal";
 import { merujukPilihanLain } from "@/lib/acakPilihan";
 import { bacaDocx, keBase64 } from "@/lib/docx";
 import { siapkanFoto } from "@/lib/foto";
-import { gambarHalamanPdf } from "@/lib/pdfHalaman";
+import { gambarHalamanPdf, jumlahHalamanPdf } from "@/lib/pdfHalaman";
 import { kotakTengah, type Kotak } from "@/lib/gambarSoal";
 import { PotongGambar } from "./PotongGambar";
 import { JENJANG_INFO, MAPEL, jenjangOf, kelasInJenjang, kelasShort, type Jenjang } from "@/lib/kelas";
 import {
   BACAAN_MIN,
   ESAI_BACAAN_MAKS,
+  SOAL_PER_PAKET_MAKS,
   STIMULUS_MAKS,
   FOTO_MAKS,
   JUDUL_MAKS,
@@ -26,6 +27,7 @@ import {
   TEKS_ADMIN_MAKS,
   bacaManual,
   judulBawaan,
+  tulisTeksSoal,
   type KunciEsai,
   type PaketPilihan,
   type SoalPilihan,
@@ -64,6 +66,9 @@ const catatanDilewati = (d: string[] | undefined) =>
   d?.length
     ? `${d.length} soal belum bisa dimasukkan karena tidak terbaca utuh: ${d.slice(0, 5).map((x) => `"${x}"`).join(", ")}${d.length > 5 ? ", …" : ""}. Lengkapi soal itu di kolom Soal (nomor, pilihan A–E, "Kunci: …"), lalu tekan "Rapikan soal".`
     : "";
+/** PDF panjang dibaca per 2 halaman, 3 bagian sekaligus. */
+const HALAMAN_PER_BAGIAN = 2;
+const BAGIAN_SERENTAK = 3;
 const kurangiGerak = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const CONTOH = `Ketik atau tempel soal di sini. Tidak harus rapi. Contoh:
@@ -329,6 +334,66 @@ export function EditorPaket({
     }
   }
 
+  /**
+   * PDF lebih dari 2 halaman dibaca per 2 halaman (3 bagian sekaligus) supaya tiap permintaan cepat selesai,
+   * lalu digabung berurutan. Bagian yang gagal dilaporkan; bagian lain tetap dipakai.
+   */
+  async function bacaPdfBertahap(file: File, data: string) {
+    let jumlah = 0;
+    try {
+      jumlah = await jumlahHalamanPdf(new Uint8Array(await file.arrayBuffer()));
+    } catch (e) {
+      console.warn("Jumlah halaman PDF tidak bisa dihitung, dibaca sekaligus:", e);
+      jumlah = 0; // tidak bisa dihitung di HP: dibaca sekaligus
+    }
+    const dasar = { kelas, mapel: mapelAktif, pdf: { data } };
+    if (jumlah <= HALAMAN_PER_BAGIAN) return { ...(await api.bacaFoto(sesi, dasar)), gagal: [] as string[] };
+    const bagian = Array.from({ length: Math.ceil(jumlah / HALAMAN_PER_BAGIAN) }, (_, i) => ({
+      dari: i * HALAMAN_PER_BAGIAN + 1,
+      sampai: Math.min(jumlah, (i + 1) * HALAMAN_PER_BAGIAN),
+    }));
+    let selesai = 0;
+    setMembaca(`Membaca PDF ${jumlah} halaman… (0/${bagian.length})`);
+    const hasil: (Awaited<ReturnType<typeof api.bacaFoto>> | ApiFailure | Error)[] = Array(bagian.length);
+    let berikut = 0;
+    const pekerja = async () => {
+      while (berikut < bagian.length) {
+        const i = berikut++;
+        try {
+          hasil[i] = await api.bacaFoto(sesi, { ...dasar, halaman: bagian[i] });
+        } catch (e) {
+          hasil[i] = e instanceof Error ? e : new Error(String(e));
+        }
+        selesai++;
+        setMembaca(`Membaca PDF ${jumlah} halaman… (${selesai}/${bagian.length})`);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(BAGIAN_SERENTAK, bagian.length) }, pekerja));
+    const berhasil = hasil.filter((h): h is Awaited<ReturnType<typeof api.bacaFoto>> => !(h instanceof Error));
+    if (!berhasil.length) throw hasil[0];
+    const gagal = hasil.flatMap((h, i) => {
+      if (!(h instanceof Error)) return [];
+      const r = bagian[i];
+      const nama = r.dari === r.sampai ? `Halaman ${r.dari}` : `Halaman ${r.dari}–${r.sampai}`;
+      if (h instanceof ApiFailure && h.code === "admin_perlu") return [`${nama} belum terbaca karena sesi admin habis.`];
+      return [`${nama} belum terbaca (${h instanceof ApiFailure ? apiMessage(h) : h.message}). Unggah ulang PDF itu, atau foto halamannya.`];
+    });
+    const semuaSoal = berhasil.flatMap((h) => h.soal);
+    if (!semuaSoal.length) throw new ApiFailure("kurang_lengkap");
+    // Satu paket maksimal SOAL_PER_PAKET_MAKS soal; sisanya dilaporkan.
+    const soal = semuaSoal.slice(0, SOAL_PER_PAKET_MAKS);
+    if (semuaSoal.length > soal.length)
+      gagal.push(`${semuaSoal.length - soal.length} soal terakhir tidak dimasukkan (maksimal ${SOAL_PER_PAKET_MAKS} soal per paket). Buat paket kedua untuk sisanya.`);
+    return {
+      teks: tulisTeksSoal(soal),
+      soal,
+      kotak: berhasil.flatMap((h) => h.kotak).slice(0, soal.length),
+      tanda: berhasil.flatMap((h) => h.tanda ?? h.soal.map(() => null)).slice(0, soal.length),
+      dilewati: berhasil.flatMap((h) => h.dilewati ?? []),
+      gagal,
+    };
+  }
+
   /** PDF: dikirim utuh ke AI (maks ±3 MB) lalu dibuang. Gambar soal bisa ditambahkan dari foto/tangkapan layar. */
   async function bacaPdf(file: File, catatanAwal: string) {
     if (!pakaiAi) return setGalat("Membaca PDF butuh AI, dan AI sedang tidak tersedia. Unggah file Word (.docx), atau ketik soalnya.");
@@ -339,8 +404,9 @@ export function EditorPaket({
       if (data.length > PDF_BASE64_MAKS)
         return setGalat("PDF terlalu besar (maksimal ±3 MB). Simpan ulang hanya halaman soalnya, atau foto halamannya.");
       if (!data.startsWith("JVBERi")) return setGalat("File itu bukan PDF yang bisa dibaca.");
-      const hasil = await api.bacaFoto(sesi, { kelas, mapel: mapelAktif, pdf: { data } });
+      const hasil = await bacaPdfBertahap(file, data);
       const catatan = catatanAwal ? [catatanAwal] : [];
+      if (hasil.gagal.length) catatan.push(hasil.gagal.join(" "));
       const lewat = catatanDilewati(hasil.dilewati);
       if (lewat) catatan.push(lewat);
       let soalPdf: SoalEditor[] = hasil.soal.map((q, i) => denganTanda(q, hasil.tanda?.[i]));

@@ -98,7 +98,7 @@ for (let i = 0; i < 50; i++) {
 }
 ok(kodeJawab.every((k) => k === 200), 'semua 50 jawaban diterima (dulu gagal mulai soal ke-21)', kodeJawab.filter((k) => k !== 200).length);
 ok(akhirBesar?.benar === 50 && akhirBesar?.n === 50, 'sesi 50 soal selesai 50/50', akhirBesar);
-const luar = await post(`/api/sesi/${r.body.sesiId}/jawab`, A.token, { pemainId: raka.id, nomor: 50, pilihan: 0 });
+const luar = await post(`/api/sesi/${r.body.sesiId}/jawab`, A.token, { pemainId: raka.id, nomor: 100, pilihan: 0 });
 ok(luar.status === 400 && luar.body.message === 'Jawaban ini tidak bisa diperiksa. Kembali ke markas, lalu coba lagi.', 'nomor di luar batas: pesan jelas, bukan "koneksi terputus"', luar.body);
 
 /* ---------- Acak posisi jawaban (STATUS "BERIKUTNYA" no. 1) ---------- */
