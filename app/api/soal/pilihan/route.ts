@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { acakSoalPilihan, kunciSebelumnya } from "@/lib/acakPilihan";
+import { acakJodoh } from "@/lib/jodoh";
 import { requireFamily } from "@/lib/server/auth";
 import { ApiError, handle, json } from "@/lib/server/http";
 import { getPlayer } from "@/lib/server/players";
@@ -24,8 +25,12 @@ export function POST(req: Request) {
     if (!parsed.success) throw new ApiError("tidak_valid");
     const pemain = await getPlayer(familyId, parsed.data.pemainId);
     const paket = await ambilPaketUntuk(familyId, parsed.data.setId, pemain.kelas);
-    let soal = paket.questions.map(({ q, options, answer, explain, jenis, esai, gambarId, stimulus }) => ({
-      ...(jenis === "esai" && esai ? { q, options: [], answer: 0, explain, jenis, esai } : { q, options, answer, explain }),
+    let soal = paket.questions.map(({ q, options, answer, explain, jenis, esai, jodoh, gambarId, stimulus }) => ({
+      ...(jenis === "esai" && esai
+        ? { q, options: [], answer: 0, explain, jenis, esai }
+        : jenis === "jodoh" && jodoh
+          ? { q, options: [], answer: 0, explain, jenis, jodoh: paket.acakPilihan ? acakJodoh(jodoh, (n) => randomInt(n)) : jodoh }
+          : { q, options, answer, explain }),
       ...(gambarId ? { gambarId } : {}),
       ...(stimulus ? { stimulus } : {}),
     }));

@@ -3,7 +3,18 @@
 import { z } from "zod";
 
 /** Letak gambar di foto: indeks foto (dari 0) dan sudut kiri-atas/kanan-bawah dalam pecahan 0–1. */
-export type Kotak = { foto: number; x1: number; y1: number; x2: number; y2: number };
+export type Kotak = { foto: number; x1: number; y1: number; x2: number; y2: number; titik?: Titik[] };
+/** Letak nomor (kotak kosong) di soal isi gambar, pecahan 0–1 terhadap foto/halaman utuh. */
+export type Titik = { x: number; y: number };
+
+/** Titik dari AI (skala 0–1000). Yang tidak valid dibuang; maksimal `n` titik. */
+export function titikDariAi(raw: unknown, n: number): Titik[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((t): t is Titik => !!t && typeof t === "object" && [t.x, t.y].every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000))
+    .slice(0, n)
+    .map((t) => ({ x: t.x / 1000, y: t.y / 1000 }));
+}
 
 /** Potongan terkecil (pecahan sisi foto) supaya kotak masih bisa dipegang jari. */
 export const KOTAK_MIN = 0.05;

@@ -1,6 +1,6 @@
 "use client";
 
-import { GAMBAR_SISI_MAKS, GAMBAR_TARGET_BYTE, type Kotak } from "./gambarSoal";
+import { GAMBAR_SISI_MAKS, GAMBAR_TARGET_BYTE, type Kotak, type Titik } from "./gambarSoal";
 import { FOTO_BASE64_MAKS, FOTO_TOTAL_MAKS } from "./soalPilihan";
 
 /** Sisi terpanjang yang disarankan untuk dibaca Claude, dan cadangan kalau total masih terlalu besar. */
@@ -66,10 +66,35 @@ const muatUrl = (url: string) =>
   });
 
 /**
+ * Soal isi gambar: nomor 1, 2, 3, … digambar di atas kotak kosong (titik di dalam potongan saja),
+ * supaya anak tahu bagian mana yang dimaksud "Nomor 1".
+ */
+function gambarNomor(g: CanvasRenderingContext2D, w: number, h: number, k: Kotak, titik: Titik[]) {
+  const r = Math.max(11, Math.round(Math.min(w, h) * 0.045));
+  titik.forEach((t, i) => {
+    if (t.x < k.x1 || t.x > k.x2 || t.y < k.y1 || t.y > k.y2) return;
+    const x = ((t.x - k.x1) / (k.x2 - k.x1)) * w;
+    const y = ((t.y - k.y1) / (k.y2 - k.y1)) * h;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = "#1d4ed8";
+    g.fill();
+    g.lineWidth = Math.max(2, r * 0.18);
+    g.strokeStyle = "#ffffff";
+    g.stroke();
+    g.fillStyle = "#ffffff";
+    g.font = `bold ${Math.round(r * 1.2)}px system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(String(i + 1), x, y + r * 0.05);
+  });
+}
+
+/**
  * Potong bagian foto (kotak dalam pecahan 0–1) menjadi JPEG kecil (sisi ≤ 900 px, ±≤ 180 KB).
  * Dipotong di HP dari foto yang masih ada di memori; foto utuh tidak pernah dikirim untuk disimpan.
  */
-export async function potongGambar(urlFoto: string, k: Kotak): Promise<string> {
+export async function potongGambar(urlFoto: string, k: Kotak, titik: Titik[] = []): Promise<string> {
   const img = await muatUrl(urlFoto);
   const sx = k.x1 * img.naturalWidth;
   const sy = k.y1 * img.naturalHeight;
@@ -85,6 +110,7 @@ export async function potongGambar(urlFoto: string, k: Kotak): Promise<string> {
     g.fillStyle = "#ffffff";
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    gambarNomor(g, c.width, c.height, k, titik);
     for (const mutu of [0.85, 0.75, 0.62]) {
       const data = c.toDataURL("image/jpeg", mutu).split(",")[1] ?? "";
       if (data.length * 0.75 <= GAMBAR_TARGET_BYTE) return data;

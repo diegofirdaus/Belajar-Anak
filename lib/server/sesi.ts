@@ -18,6 +18,7 @@ import {
 } from "@/lib/latihan";
 import type { Rewards } from "@/lib/rewards";
 import type { DetailSoal, HasilEsai } from "@/lib/esai";
+import { nilaiJodoh, type HasilJodoh } from "@/lib/jodoh";
 import type { HasilJawab, PaketSesi, Soal } from "@/lib/soal";
 import type { WorldId } from "@/lib/worlds";
 import { ApiError } from "./http";
@@ -54,10 +55,11 @@ export async function simpanSesi(
     topik: s.topik,
     level: s.level,
     setId: s.setId ?? null,
-    soal: s.soal.map(({ q, options, jenis, gambarId, stimulus }) => ({
+    soal: s.soal.map(({ q, options, jenis, gambarId, stimulus, jodoh }) => ({
       q,
-      options: jenis === "esai" ? [] : options,
-      ...(jenis === "esai" ? { jenis } : {}),
+      options: jenis ? [] : options,
+      ...(jenis ? { jenis } : {}),
+      ...(jenis === "jodoh" && jodoh ? { jodoh: { kiri: jodoh.kiri, kanan: jodoh.kanan } } : {}),
       ...(gambarId ? { gambarId } : {}),
       ...(stimulus ? { stimulus } : {}),
     })),
@@ -81,10 +83,10 @@ export async function soalSesiTerakhirPaket(familyId: string, pemainId: string, 
 }
 
 /** Jawaban tersimpan di sesi. Soal esai: `pilihan` null, hasil pemeriksaan di `esai`. */
-type JawabanTersimpan = { pilihan: number | null; benar: boolean; hadiah: HadiahSatu | null; esai?: HasilEsai };
+type JawabanTersimpan = { pilihan: number | null; benar: boolean; hadiah: HadiahSatu | null; esai?: HasilEsai; jodoh?: HasilJodoh };
 
 /** Jawaban yang diperiksa: pilihan ganda, atau esai yang sudah dinilai (AI di luar transaksi). */
-export type JawabanMasuk = { pilihan: number } | { teks: string; benar: boolean; esai: HasilEsai };
+export type JawabanMasuk = { pilihan: number } | { teks: string; benar: boolean; esai: HasilEsai } | { pasangan: number[] };
 
 /** Satu soal sesi untuk dicek sebelum memeriksa esai (tanpa transaksi). */
 export async function bacaSoalSesi(
@@ -142,7 +144,13 @@ export async function jawabSoal(
     const soal = s.soal[nomor];
     if (!soal) throw new ApiError("tidak_valid", "Jawaban tidak dikenal.");
     const esai = soal.jenis === "esai";
-    if (esai !== ("teks" in masuk) || ("pilihan" in masuk && masuk.pilihan >= soal.options.length))
+    const jodoh = soal.jenis === "jodoh" ? soal.jodoh : undefined;
+    if (
+      esai !== "teks" in masuk ||
+      Boolean(jodoh) !== "pasangan" in masuk ||
+      ("pilihan" in masuk && masuk.pilihan >= soal.options.length) ||
+      ("pasangan" in masuk && jodoh && (masuk.pasangan.length !== jodoh.kiri.length || masuk.pasangan.some((x) => x >= jodoh.kanan.length)))
+    )
       throw new ApiError("tidak_valid", "Jawaban tidak dikenal.");
 
     const lama = s.jawaban?.[String(nomor)];
@@ -150,9 +158,10 @@ export async function jawabSoal(
       return {
         benar: lama.benar,
         pilihan: lama.pilihan ?? -1,
-        answer: esai ? -1 : soal.answer,
+        answer: soal.jenis ? -1 : soal.answer,
         explain: soal.explain,
         ...(lama.esai ? { esai: lama.esai } : {}),
+        ...(lama.jodoh ? { jodoh: lama.jodoh } : {}),
         hadiah: lama.hadiah,
         rewards: pemain.rewards,
         akhir: s.selesai ? { benar: s.benar, n: s.n, bossKalah: Boolean(s.bossKalah) } : null,
@@ -160,13 +169,20 @@ export async function jawabSoal(
     }
 
     const dunia = s.dunia ?? pemain.theme;
-    const benar = "pilihan" in masuk ? masuk.pilihan === soal.answer : masuk.benar;
+    const nilai = "pasangan" in masuk && jodoh ? nilaiJodoh(jodoh, masuk.pasangan) : null;
+    const benar = "pilihan" in masuk ? masuk.pilihan === soal.answer : "benar" in masuk ? masuk.benar : nilai!.benar;
     const pilihan = "pilihan" in masuk ? masuk.pilihan : null;
     let rewards = pemain.rewards;
     let hadiah: HadiahSatu | null = null;
     if (benar) ({ rewards, hadiah } = terapkanJawabanBenar(rewards, dunia, s.level as LevelHadiah));
 
-    const simpan: JawabanTersimpan = { pilihan, benar, hadiah, ...("esai" in masuk ? { esai: masuk.esai } : {}) };
+    const simpan: JawabanTersimpan = {
+      pilihan,
+      benar,
+      hadiah,
+      ...("esai" in masuk ? { esai: masuk.esai } : {}),
+      ...(nilai ? { jodoh: nilai.hasil } : {}),
+    };
     const jawaban: Record<string, JawabanTersimpan> = { ...s.jawaban, [String(nomor)]: simpan };
     const jumlahBenar = s.benar + (benar ? 1 : 0);
     const terakhir = Object.keys(jawaban).length === s.n;
@@ -192,6 +208,10 @@ export async function jawabSoal(
         correct: jumlahBenar,
         answers: s.soal.map((x, i) => {
           const j = jawaban[String(i)];
+          if (x.jenis === "jodoh" && x.jodoh) {
+            const h = j?.jodoh ?? nilaiJodoh(x.jodoh, []).hasil;
+            return { q: x.q, jenis: "jodoh", options: [], answer: -1, pilihan: null, benar: j?.benar ?? false, hadiah: j?.hadiah ?? null, jodoh: { ...h, kiri: x.jodoh.kiri, kanan: x.jodoh.kanan } };
+          }
           if (x.jenis !== "esai") return { q: x.q, options: x.options, answer: x.answer, pilihan: j?.pilihan ?? null };
           // Esai: simpan hasil per poin dan hadiahnya, supaya orang tua bisa mengoreksi (hadiah ikut disesuaikan).
           return { q: x.q, jenis: "esai", options: [], answer: -1, pilihan: null, benar: j?.benar ?? false, hadiah: j?.hadiah ?? null, esai: j?.esai ?? null };
@@ -226,9 +246,10 @@ export async function jawabSoal(
     return {
       benar,
       pilihan: pilihan ?? -1,
-      answer: esai ? -1 : soal.answer,
+      answer: soal.jenis ? -1 : soal.answer,
       explain: soal.explain,
       ...("esai" in masuk ? { esai: masuk.esai } : {}),
+      ...(nilai ? { jodoh: nilai.hasil } : {}),
       hadiah,
       rewards,
       akhir,
@@ -280,7 +301,9 @@ export async function ringkasanLatihan(
 type JawabanRiwayat = DetailSoal & { hadiah?: HadiahSatu | null };
 
 const keDetail = (a: JawabanRiwayat): DetailSoal =>
-  a.jenis === "esai"
+  a.jenis === "jodoh"
+    ? { q: a.q, options: [], answer: -1, pilihan: null, jenis: "jodoh", benar: Boolean(a.benar), jodoh: a.jodoh ?? null }
+    : a.jenis === "esai"
     ? { q: a.q, options: [], answer: -1, pilihan: null, jenis: "esai", benar: Boolean(a.benar), esai: a.esai ?? null }
     : { q: a.q, options: a.options, answer: a.answer, pilihan: a.pilihan ?? null };
 

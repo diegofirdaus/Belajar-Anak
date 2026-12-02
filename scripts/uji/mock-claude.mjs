@@ -92,6 +92,21 @@ http.createServer((req, res) => {
       { jenis: 'pilihan', q: 'Jumlah pemain bola voli dalam satu regu adalah ....', options: ['4', '5', '6', '7', '8'], answer: 4, explain: 'Enam pemain.', keyGuessed: true, optionsAdded: false, perluGambar: false, tandaFoto: 2, gambar: { foto: 0, x1: 0, y1: 0, x2: 0, y2: 0 }, contohJawaban: '', poinWajib: [], poinPelengkap: [], teksBersama: '' },
       { jenis: 'pilihan', q: 'Soal yang pilihannya tidak terbaca', options: [], answer: 0, explain: '', keyGuessed: true, optionsAdded: false, perluGambar: false, tandaFoto: -1, gambar: { foto: 0, x1: 0, y1: 0, x2: 0, y2: 0 }, contohJawaban: '', poinWajib: [], poinPelengkap: [], teksBersama: '' },
     ];
+    // Menjodohkan, isi nama bagian gambar (dengan titik nomor), dan isian tabel.
+    const nolJodoh = { kiri: [], kanan: [], kunciJodoh: [], titik: [] };
+    const nolEsai = { contohJawaban: '', poinWajib: [], poinPelengkap: [], teksBersama: '' };
+    const nolGambar = { perluGambar: false, tandaFoto: -1, gambar: { foto: 0, x1: 0, y1: 0, x2: 0, y2: 0 } };
+    const TABEL = 'Lengkapi tabel berikut!\n| Organ | Fungsi |\n| Jantung | … |\n| Paru-paru | … |';
+    const soalJodoh = [
+      { jenis: 'jodoh', q: 'Jodohkan hewan dengan makanannya!', options: [], answer: 0, explain: 'Sapi makan rumput, kucing makan ikan, kelinci makan wortel.', keyGuessed: true, optionsAdded: false, ...nolGambar, ...nolEsai, kiri: ['Sapi', 'Kucing', 'Kelinci'], kanan: ['Ikan', 'Rumput', 'Wortel'], kunciJodoh: [1, 0, 2], titik: [] },
+      { jenis: 'jodoh', q: 'Tuliskan nama bagian tumbuhan yang ditunjuk!', options: [], answer: 0, explain: 'Bunga di atas, daun di tengah, akar di bawah.', keyGuessed: true, optionsAdded: false, perluGambar: true, tandaFoto: -1, gambar: { foto: 1, x1: 100, y1: 100, x2: 900, y2: 900 }, ...nolEsai, kiri: ['Nomor 1', 'Nomor 2', 'Nomor 3'], kanan: ['Akar', 'Bunga', 'Daun', 'Batang'], kunciJodoh: [1, 2, 0], titik: [{ x: 500, y: 200 }, { x: 300, y: 500 }, { x: 500, y: 850 }] },
+      { jenis: 'esai', q: 'Lengkapi tabel: apa fungsi jantung?', options: [], answer: 0, explain: 'Jantung memompa darah.', keyGuessed: true, optionsAdded: false, ...nolGambar, contohJawaban: 'Memompa darah ke seluruh tubuh.', poinWajib: ['Jantung memompa darah'], poinPelengkap: [], teksBersama: TABEL, ...nolJodoh },
+      { jenis: 'jodoh', q: 'Jodoh rusak', options: [], answer: 0, explain: '', keyGuessed: true, optionsAdded: false, ...nolGambar, ...nolEsai, kiri: ['A', 'B'], kanan: ['x', 'y'], kunciJodoh: [0], titik: [] },
+    ];
+    if (prompt.includes('Berikut teks soal yang diketik orang tua') && prompt.split('<<<').pop().includes('jodohkan')) return pesan(JSON.stringify({ soal: soalJodoh.map((x) => ({ ...x, perluGambar: undefined, tandaFoto: undefined, gambar: undefined })).filter((x) => x.kiri[0] !== 'Nomor 1') }));
+    if (prompt.includes('difoto orang tua') && foto.some((f) => f.source.data.length === 2104)) return pesan(JSON.stringify({ soal: soalJodoh }));
+    // Uji tampilan: foto asli (ukuran tidak tentu) untuk mapel Seni Budaya → soal jodoh.
+    if (prompt.includes('difoto orang tua') && prompt.includes('mata pelajaran Seni Budaya')) return pesan(JSON.stringify({ soal: soalJodoh }));
     if (prompt.includes('Berikut teks soal yang diketik orang tua') && prompt.split('<<<').pop().includes('limapilihan')) return pesan(JSON.stringify({ soal: soalLima }));
     if (prompt.includes('difoto orang tua') && foto.some((f) => f.source.data.length === 1900)) return pesan(JSON.stringify({ soal: soalLima }));
     // Teks bersama (kutipan berita) dipakai dua soal; soal ketiga tanpa teks bersama.

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LEVELS } from "./kelas";
 import type { HadiahSatu, SumberSoal } from "./latihan";
 import type { HasilEsai } from "./esai";
+import { JODOH_MAKS, type HasilJodoh, type KunciJodoh } from "./jodoh";
 import type { Rewards } from "./rewards";
 import { ESAI_JAWABAN_MAKS, SOAL_PER_PAKET_MAKS, type KunciEsai } from "./soalPilihan";
 
@@ -14,15 +15,24 @@ export type Soal = {
   options: string[];
   answer: number;
   explain: string;
-  jenis?: "esai";
+  jenis?: "esai" | "jodoh";
   esai?: KunciEsai;
+  jodoh?: KunciJodoh;
   /** Gambar soal dari foto (hanya soal pilihan orang tua). */
   gambarId?: string;
   /** Teks bersama (kutipan berita, cerita, tabel) yang dipakai soal ini dan soal lain di sekitarnya. */
   stimulus?: string;
 };
 /** Soal yang dikirim ke browser: tanpa kunci dan penjelasan sebelum anak menjawab. */
-export type SoalTanpaKunci = { q: string; options: string[]; jenis?: "esai"; gambarId?: string; stimulus?: string };
+export type SoalTanpaKunci = {
+  q: string;
+  options: string[];
+  jenis?: "esai" | "jodoh";
+  gambarId?: string;
+  stimulus?: string;
+  /** Soal jodoh: item kiri dan pilihan kanan (tanpa kunci). */
+  jodoh?: { kiri: string[]; kanan: string[] };
+};
 
 export const JUMLAH_SOAL = [5, 10] as const;
 export const TOPIK_MAKS = 120;
@@ -73,9 +83,11 @@ export const jawabSchema = z
     pilihan: z.number().int().min(0).max(4).optional(),
     /** Jawaban soal esai. */
     teks: z.string().max(ESAI_JAWABAN_MAKS, `Jawaban maksimal ${ESAI_JAWABAN_MAKS} huruf.`).optional(),
+    /** Soal jodoh: indeks pilihan kanan untuk setiap item kiri (-1 = belum dipilih). */
+    pasangan: z.array(z.number().int().min(-1).max(JODOH_MAKS + 4)).max(JODOH_MAKS).optional(),
   })
   .strict()
-  .refine((j) => (j.pilihan === undefined) !== (j.teks === undefined), "Jawaban tidak dikenal.");
+  .refine((j) => [j.pilihan, j.teks, j.pasangan].filter((x) => x !== undefined).length === 1, "Jawaban tidak dikenal.");
 export type PermintaanJawab = z.infer<typeof jawabSchema>;
 
 /** Hasil cek satu jawaban. Kunci dan penjelasan baru dikirim setelah anak menjawab. */
@@ -87,6 +99,8 @@ export type HasilJawab = {
   answer: number;
   /** Hasil pemeriksaan soal esai (per poin). */
   esai?: HasilEsai;
+  /** Hasil soal jodoh (per pasangan). */
+  jodoh?: HasilJodoh;
   explain: string;
   hadiah: HadiahSatu | null;
   /** Hadiah pemain setelah jawaban ini (sudah tersimpan). */

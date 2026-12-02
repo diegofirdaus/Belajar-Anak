@@ -24,8 +24,10 @@ export function POST(req: Request, ctx: Ctx) {
     const { id } = await ctx.params;
     const parsed = jawabSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) throw new ApiError("tidak_valid", "Jawaban ini tidak bisa diperiksa. Kembali ke markas, lalu coba lagi.");
-    const { pemainId, nomor, pilihan, teks } = parsed.data;
+    const { pemainId, nomor, pilihan, teks, pasangan } = parsed.data;
     if (pilihan !== undefined) return json(await jawabSoal(familyId, pemainId, id, nomor, { pilihan }));
+    // Soal menjodohkan: dinilai kode per pasangan, tanpa AI.
+    if (pasangan !== undefined) return json(await jawabSoal(familyId, pemainId, id, nomor, { pasangan }));
 
     const jawaban = (teks ?? "").trim();
     const { soal, mapel, sudahDijawab, setId } = await bacaSoalSesi(familyId, pemainId, id, nomor);

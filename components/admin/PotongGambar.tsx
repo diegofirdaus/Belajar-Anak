@@ -2,12 +2,12 @@
 
 import { useId, useRef, useState } from "react";
 import { potongGambar } from "@/lib/foto";
-import { geserKotak, rapikanKotak, tarikSudut, type Kotak, type Sudut } from "@/lib/gambarSoal";
+import { geserKotak, rapikanKotak, tarikSudut, type Kotak, type Sudut, type Titik } from "@/lib/gambarSoal";
 
 const SUDUT: Sudut[] = ["kiri-atas", "kanan-atas", "kiri-bawah", "kanan-bawah"];
 const LANGKAH = 0.02;
 
-type Tarik = { mode: "geser" | Sudut; awalX: number; awalY: number; kotak: Kotak; lebar: number; tinggi: number; kiri: number; atas: number };
+type Tarik = { mode: "geser" | Sudut | number; awalX: number; awalY: number; kotak: Kotak; lebar: number; tinggi: number; kiri: number; atas: number };
 
 /**
  * Memotong gambar soal dari foto yang masih ada di HP (STATUS "BERIKUTNYA" no. 3).
@@ -30,6 +30,10 @@ export function PotongGambar({
 }) {
   const id = useId();
   const [kotak, setKotak] = useState<Kotak>(() => rapikanKotak({ ...awal, foto: Math.min(awal.foto, foto.length - 1) }));
+  // Soal isi gambar: nomor kotak kosong (usulan AI), bisa digeser dengan jari. Hanya di foto asalnya.
+  const fotoTitik = Math.min(awal.foto, foto.length - 1);
+  const [titik, setTitik] = useState<Titik[]>(awal.titik ?? []);
+  const titikTampil = kotak.foto === fotoTitik ? titik : [];
   const [memotong, setMemotong] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -47,7 +51,12 @@ export function PotongGambar({
   function gerak(e: React.PointerEvent) {
     const t = tarik.current;
     if (!t) return;
-    if (t.mode === "geser") setKotak(geserKotak(t.kotak, (e.clientX - t.awalX) / t.lebar, (e.clientY - t.awalY) / t.tinggi));
+    if (typeof t.mode === "number") {
+      const i = t.mode;
+      const x = Math.min(1, Math.max(0, (e.clientX - t.kiri) / t.lebar));
+      const y = Math.min(1, Math.max(0, (e.clientY - t.atas) / t.tinggi));
+      setTitik((d) => d.map((p, j) => (j === i ? { x, y } : p)));
+    } else if (t.mode === "geser") setKotak(geserKotak(t.kotak, (e.clientX - t.awalX) / t.lebar, (e.clientY - t.awalY) / t.tinggi));
     else setKotak(tarikSudut(t.kotak, t.mode, (e.clientX - t.kiri) / t.lebar, (e.clientY - t.atas) / t.tinggi));
   }
 
@@ -68,7 +77,7 @@ export function PotongGambar({
     setMemotong(true);
     setGalat(null);
     try {
-      onPakai(await potongGambar(foto[kotak.foto], kotak));
+      onPakai(await potongGambar(foto[kotak.foto], kotak, titikTampil));
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Gambar tidak bisa dipotong.");
     } finally {
@@ -82,6 +91,7 @@ export function PotongGambar({
     <div className="potong" role="group" aria-labelledby={`${id}-judul`}>
       <p id={`${id}-judul`} className="small">
         <b>Potong gambar soal {nomor}.</b> Geser kotak dengan jari, tarik sudutnya untuk mengubah ukuran.
+        {titik.length > 0 && " Nomor biru ikut digambar di potongan; geser nomornya kalau letaknya kurang pas."}
       </p>
       {foto.length > 1 && (
         <div className="row-btns potong-foto">
@@ -114,6 +124,17 @@ export function PotongGambar({
             <span key={s} className={`potong-sudut ${s}`} aria-hidden="true" onPointerDown={(e) => mulai(e, s)} />
           ))}
         </div>
+        {titikTampil.map((p, i) => (
+          <span
+            key={i}
+            className="potong-titik"
+            style={{ left: pct(p.x), top: pct(p.y) }}
+            aria-label={`Nomor ${i + 1}`}
+            onPointerDown={(e) => mulai(e, i)}
+          >
+            {i + 1}
+          </span>
+        ))}
       </div>
       {galat && (
         <p className="form-msg" role="alert">

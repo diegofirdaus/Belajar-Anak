@@ -33,6 +33,7 @@ import {
   type PaketPilihan,
   type SoalPilihan,
 } from "@/lib/soalPilihan";
+import { JODOH_MAKS, hurufKiri, type KunciJodoh } from "@/lib/jodoh";
 
 const HURUF = "ABCDE";
 const TERIMA_AI = "image/*,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc";
@@ -60,7 +61,7 @@ type SoalEditor = SoalPilihan & {
 };
 
 const keSoal = ({ kotakUsulan: _k, gambarBaru: _g, potongTerbuka: _p, tandaFoto: _t, ...q }: SoalEditor): SoalPilihan => q;
-const denganTanda = (q: SoalPilihan, t: number | null | undefined): SoalEditor => (q.jenis === "esai" ? q : { ...q, tandaFoto: t ?? -1 });
+const denganTanda = (q: SoalPilihan, t: number | null | undefined): SoalEditor => (q.jenis ? q : { ...q, tandaFoto: t ?? -1 });
 const adaGambar = (q: SoalEditor) => Boolean(q.gambarBaru || q.gambarId);
 /** Peringatan untuk soal yang terbaca AI tetapi tidak bisa dimasukkan (tidak lolos pemeriksaan). */
 const catatanDilewati = (d: string[] | undefined) =>
@@ -498,6 +499,10 @@ export function EditorPaket({
     setSoal((daftar) => daftar.map((q, j) => (j === i ? { ...q, answer: k, keyGuessed: false } : q)));
   }
 
+  function ubahJodoh(i: number, jodoh: KunciJodoh) {
+    setSoal((daftar) => daftar.map((q, j) => (j === i ? { ...q, jodoh, keyGuessed: false } : q)));
+  }
+
   function ubahEsai(i: number, esai: KunciEsai) {
     setSoal((daftar) => daftar.map((q, j) => (j === i ? { ...q, esai, keyGuessed: false } : q)));
   }
@@ -584,8 +589,17 @@ export function EditorPaket({
     const bersih = siap.map(keSoal).map((q) =>
       q.esai
         ? { ...q, esai: { contoh: q.esai.contoh.trim(), wajib: q.esai.wajib.map((x) => x.trim()).filter(Boolean), pelengkap: q.esai.pelengkap.map((x) => x.trim()).filter(Boolean) } }
-        : q,
+        : q.jodoh
+          ? { ...q, jodoh: { ...q.jodoh, kiri: q.jodoh.kiri.map((x) => x.trim()), kanan: q.jodoh.kanan.map((x) => x.trim()) } }
+          : q,
     );
+    const jodohKurang = bersih.findIndex(
+      (q) => q.jodoh && (q.jodoh.kiri.length < 2 || [...q.jodoh.kiri, ...q.jodoh.kanan].some((x) => !x) || q.jodoh.kunci.some((k) => k < 0 || k >= q.jodoh!.kanan.length)),
+    );
+    if (jodohKurang >= 0) {
+      setMenyimpan(false);
+      return setGalat(`Soal menjodohkan nomor ${jodohKurang + 1} belum lengkap. Isi semua item (minimal 2) dan pilih pasangan yang benar untuk setiap item.`);
+    }
     const tanpaPoin = bersih.findIndex((q) => q.esai && !q.esai.wajib.length);
     if (tanpaPoin >= 0) {
       setMenyimpan(false);
@@ -815,9 +829,12 @@ export function EditorPaket({
                   {i + 1}. <TeksKaya teks={q.q} />
                 </div>
                 {q.esai && <span className="tag-esai">Esai · anak mengetik jawaban</span>}
+                {q.jodoh && <span className="tag-esai">Menjodohkan · anak memilih pasangan</span>}
                 {q.keyGuessed && (
                   <span className="pv-note warn">
-                    {q.esai
+                    {q.jodoh
+                      ? "Pasangan yang benar dipilih AI. Mohon dicek."
+                      : q.esai
                       ? "Jawaban dibuat AI. Mohon dicek."
                       : q.tandaFoto !== undefined && q.tandaFoto >= 0 && q.tandaFoto !== q.answer
                         ? `Di lembar soal ditandai ${HURUF[q.tandaFoto]}, tapi menurut AI jawaban yang benar ${HURUF[q.answer]}. Mohon dicek.`
@@ -889,6 +906,7 @@ export function EditorPaket({
                   </button>
                 ))}
                 {q.esai && <EditorEsai nomor={i + 1} esai={q.esai} onUbah={(e) => ubahEsai(i, e)} />}
+                {q.jodoh && <EditorJodoh nomor={i + 1} jodoh={q.jodoh} onUbah={(j) => ubahJodoh(i, j)} />}
                 {q.explain && (
                   <p className="pv-note">
                     Penjelasan: <TeksCampur teks={q.explain} />
@@ -912,6 +930,87 @@ export function EditorPaket({
         </button>
       </div>
     </>
+  );
+}
+
+/** Soal menjodohkan di kartu "Cek dulu": item kiri, pilihan kanan, dan pasangan yang benar. */
+function EditorJodoh({ nomor, jodoh, onUbah }: { nomor: number; jodoh: KunciJodoh; onUbah: (j: KunciJodoh) => void }) {
+  const { kiri, kanan, kunci } = jodoh;
+  const ubahKiri = (k: number, v: string) => onUbah({ ...jodoh, kiri: kiri.map((x, j) => (j === k ? v : x)) });
+  const ubahKanan = (k: number, v: string) => onUbah({ ...jodoh, kanan: kanan.map((x, j) => (j === k ? v : x)) });
+  const hapusKiri = (k: number) => onUbah({ ...jodoh, kiri: kiri.filter((_, j) => j !== k), kunci: kunci.filter((_, j) => j !== k) });
+  // Pilihan kanan dihapus: kunci yang menunjuk ke situ dikosongkan (-1), yang sesudahnya bergeser.
+  const hapusKanan = (k: number) =>
+    onUbah({ ...jodoh, kanan: kanan.filter((_, j) => j !== k), kunci: kunci.map((x) => (x === k ? -1 : x > k ? x - 1 : x)) });
+  return (
+    <div className="esai-kunci jodoh-kunci">
+      <fieldset className="esai-poin">
+        <legend>Item kiri dan pasangan yang benar</legend>
+        {kiri.map((x, k) => (
+          <div key={k} className="esai-baris jodoh-baris">
+            <span className="k">{hurufKiri(k)}.</span>
+            <input
+              className="input"
+              type="text"
+              dir="auto"
+              maxLength={300}
+              aria-label={`Soal ${nomor}, item kiri ${hurufKiri(k)}`}
+              value={x}
+              onChange={(e) => ubahKiri(k, e.target.value)}
+            />
+            <select
+              aria-label={`Soal ${nomor}, pasangan yang benar untuk ${hurufKiri(k)}`}
+              value={kunci[k] ?? -1}
+              onChange={(e) => onUbah({ ...jodoh, kunci: kiri.map((_, j) => (j === k ? Number(e.target.value) : (kunci[j] ?? -1))) })}
+            >
+              <option value={-1}>Pilih…</option>
+              {kanan.map((y, j) => (
+                <option key={j} value={j}>
+                  {j + 1}) {y || "(kosong)"}
+                </option>
+              ))}
+            </select>
+            {kiri.length > 2 && (
+              <button type="button" className="linkbtn danger" onClick={() => hapusKiri(k)} aria-label={`Hapus item kiri ${hurufKiri(k)} soal ${nomor}`}>
+                Hapus
+              </button>
+            )}
+          </div>
+        ))}
+        {kiri.length < JODOH_MAKS && (
+          <button type="button" className="linkbtn" onClick={() => onUbah({ ...jodoh, kiri: [...kiri, ""], kunci: [...kunci, -1] })}>
+            + Tambah item kiri
+          </button>
+        )}
+      </fieldset>
+      <fieldset className="esai-poin">
+        <legend>Pilihan kanan (boleh lebih banyak, sebagai pengecoh)</legend>
+        {kanan.map((y, j) => (
+          <div key={j} className="esai-baris">
+            <span className="k">{j + 1})</span>
+            <input
+              className="input"
+              type="text"
+              dir="auto"
+              maxLength={300}
+              aria-label={`Soal ${nomor}, pilihan kanan ${j + 1}`}
+              value={y}
+              onChange={(e) => ubahKanan(j, e.target.value)}
+            />
+            {kanan.length > 2 && (
+              <button type="button" className="linkbtn danger" onClick={() => hapusKanan(j)} aria-label={`Hapus pilihan kanan ${j + 1} soal ${nomor}`}>
+                Hapus
+              </button>
+            )}
+          </div>
+        ))}
+        {kanan.length < JODOH_MAKS + 5 && (
+          <button type="button" className="linkbtn" onClick={() => onUbah({ ...jodoh, kanan: [...kanan, ""] })}>
+            + Tambah pilihan kanan
+          </button>
+        )}
+      </fieldset>
+    </div>
   );
 }
 

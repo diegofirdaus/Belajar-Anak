@@ -7,6 +7,7 @@ import { GambarSoal } from "@/components/GambarSoal";
 import { Pipo } from "@/components/Pipo";
 import { ApiFailure, api, apiMessage } from "@/lib/api";
 import { bisaDitambah, rekapHasil } from "@/lib/esai";
+import { hurufKiri } from "@/lib/jodoh";
 import { KALIMAT_BENAR, labelLevel, teksHadiahSatu } from "@/lib/latihan";
 import type { Rewards } from "@/lib/rewards";
 import type { HasilJawab, PaketSesi } from "@/lib/soal";
@@ -62,6 +63,7 @@ export function Mengerjakan({
   const [galat, setGalat] = useState<string | null>(null);
   const [kena, setKena] = useState(0);
   const [teks, setTeks] = useState("");
+  const [pasangan, setPasangan] = useState<number[]>([]);
   const idEsai = useId();
   const fb = useRef<HTMLDivElement>(null);
   const teksSoal = useRef<HTMLDivElement>(null);
@@ -84,14 +86,23 @@ export function Mengerjakan({
   async function jawab(k: number) {
     if (h || memeriksa !== null) return;
     const esai = soal.jenis === "esai";
+    const jodoh = soal.jenis === "jodoh" && soal.jodoh;
     if (esai && !teks.trim()) return setGalat("Tulis dulu jawabanmu, ya.");
+    const pilihanJodoh = jodoh ? jodoh.kiri.map((_, j) => pasangan[j] ?? -1) : [];
+    if (jodoh && pilihanJodoh.some((x) => x < 0)) return setGalat("Pilih pasangan untuk semua item dulu, ya.");
     setMemeriksa(k);
     setGalat(null);
     try {
-      const r = await api.jawab(paket.sesiId, esai ? { pemainId, nomor: i, teks } : { pemainId, nomor: i, pilihan: k });
+      const r = await api.jawab(
+        paket.sesiId,
+        esai ? { pemainId, nomor: i, teks } : jodoh ? { pemainId, nomor: i, pasangan: pilihanJodoh } : { pemainId, nomor: i, pilihan: k },
+      );
+      const tepat = r.jodoh?.benarPer.filter(Boolean).length ?? 0;
       setJudul(
         r.benar
-          ? r.esai?.catatan
+          ? r.jodoh?.catatan
+            ? `Bagus, ${nama}! ${tepat} dari ${r.jodoh.benarPer.length} pasangan sudah tepat.`
+            : r.esai?.catatan
             ? `Benar, ${nama}! Masih bisa dilengkapi sedikit.`
             : acak(KALIMAT_BENAR[dunia])
           : `Belum tepat, ${nama}. Tidak apa-apa!`,
@@ -115,6 +126,7 @@ export function Mengerjakan({
       setI(i + 1);
       setGalat(null);
       setTeks("");
+      setPasangan([]);
       window.scrollTo(0, 0);
       requestAnimationFrame(() => teksSoal.current?.focus({ preventScroll: true }));
       return;
@@ -140,7 +152,7 @@ export function Mengerjakan({
       </div>
       <div className="dots" aria-hidden="true">
         {paket.soal.map((_, k) => (
-          <i key={k} className={hasil[k] ? (hasil[k]!.benar ? (hasil[k]!.esai?.catatan ? "catatan" : "ok") : "no") : k === i ? "now" : ""} />
+          <i key={k} className={hasil[k] ? (hasil[k]!.benar ? (hasil[k]!.esai?.catatan || hasil[k]!.jodoh?.catatan ? "catatan" : "ok") : "no") : k === i ? "now" : ""} />
         ))}
       </div>
 
@@ -186,6 +198,47 @@ export function Mengerjakan({
               </button>
             )}
           </div>
+        ) : soal.jenis === "jodoh" && soal.jodoh ? (
+          <div className="jodoh-jawab">
+            {soal.jodoh.kiri.map((x, k) => {
+              const dipilih = h?.jodoh ? h.jodoh.pilihan[k] : (pasangan[k] ?? -1);
+              const tepat = h?.jodoh?.benarPer[k];
+              return (
+                <div key={`${i}-${k}`} className={h?.jodoh ? (tepat ? "jodoh-baris ok" : "jodoh-baris no") : "jodoh-baris"}>
+                  <label htmlFor={`${idEsai}-jodoh-${k}`} dir="auto">
+                    <span className="k">{hurufKiri(k)}</span> <TeksCampur teks={x} />
+                  </label>
+                  <select
+                    id={`${idEsai}-jodoh-${k}`}
+                    dir="auto"
+                    value={dipilih}
+                    disabled={Boolean(h) || memeriksa !== null}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setPasangan((lama) => soal.jodoh!.kiri.map((_, j) => (j === k ? v : (lama[j] ?? -1))));
+                    }}
+                  >
+                    <option value={-1}>Pilih pasangannya…</option>
+                    {soal.jodoh!.kanan.map((y, j) => (
+                      <option key={j} value={j}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                  {h?.jodoh && (
+                    <span className="jodoh-tanda" aria-label={tepat ? "tepat" : "belum tepat"}>
+                      {tepat ? "✓" : "✗"}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+            {!h && (
+              <button type="button" className="btn" disabled={memeriksa !== null} onClick={() => jawab(0)}>
+                {memeriksa !== null ? "Memeriksa…" : "Periksa"}
+              </button>
+            )}
+          </div>
         ) : (
           <div className="opts">
             {soal.options.map((o, k) => {
@@ -224,14 +277,28 @@ export function Mengerjakan({
       </section>
 
       {h && (
-        <div ref={fb} className={h.benar ? (h.esai?.catatan ? "card fb catatan" : "card fb") : "card fb bad"} tabIndex={-1} aria-live="polite">
+        <div ref={fb} className={h.benar ? (h.esai?.catatan || h.jodoh?.catatan ? "card fb catatan" : "card fb") : "card fb bad"} tabIndex={-1} aria-live="polite">
           <h3>{judul}</h3>
           {h.hadiah && (
             <p className="reward-pop" key={i}>
               {teksHadiahSatu(h.hadiah)}
             </p>
           )}
-          {h.esai ? (
+          {h.jodoh && soal.jodoh ? (
+            h.jodoh.benarPer.every(Boolean) ? (
+              <p className="key">Semua pasangan tepat.</p>
+            ) : (
+              <ul className="esai-hasil">
+                {soal.jodoh.kiri.map((x, k) => (
+                  <li key={k} className={h.jodoh!.benarPer[k] ? "ada" : "belum"}>
+                    <span aria-hidden="true">{h.jodoh!.benarPer[k] ? "✓" : "✗"}</span> <TeksCampur teks={x} />
+                    {h.jodoh!.benarPer[k] ? " → " : ": yang benar "}
+                    <TeksCampur teks={soal.jodoh!.kanan[h.jodoh!.kunci[k]] ?? ""} />
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : h.esai ? (
             <>
               <ul className="esai-hasil">
                 {h.esai.poin

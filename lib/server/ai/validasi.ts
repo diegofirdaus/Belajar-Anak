@@ -3,7 +3,8 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { Soal } from "@/lib/soal";
-import { kotakDariAi, type Kotak } from "@/lib/gambarSoal";
+import { kotakDariAi, titikDariAi, type Kotak } from "@/lib/gambarSoal";
+import { JODOH_MAKS } from "@/lib/jodoh";
 import {
   POIN_HURUF_MAKS,
   POIN_PELENGKAP_MAKS,
@@ -57,11 +58,22 @@ export function saringSoal(mentah: unknown, n: number): Soal[] | null {
  */
 function dariAi(item: unknown): unknown {
   if (!item || typeof item !== "object") return item;
-  const { jenis, contohJawaban, poinWajib, poinPelengkap, teksBersama, ...dasar } = item as Record<string, unknown>;
+  const { jenis, contohJawaban, poinWajib, poinPelengkap, teksBersama, kiri, kanan, kunciJodoh, titik: _t, ...dasar } = item as Record<string, unknown>;
   // Teks bersama dari AI ("" kalau tidak ada) disimpan sebagai `stimulus`.
   const x = typeof teksBersama === "string" && teksBersama.trim() ? { ...dasar, stimulus: teksBersama.trim().slice(0, STIMULUS_MAKS) } : dasar;
   const daftar = (v: unknown, n: number) =>
     (Array.isArray(v) ? v : []).filter((t): t is string => typeof t === "string" && t.trim() !== "").slice(0, n);
+  if (jenis === "jodoh") {
+    const k = Array.isArray(kunciJodoh) ? kunciJodoh : [];
+    return {
+      ...x,
+      options: [],
+      answer: 0,
+      optionsAdded: false,
+      jenis: "jodoh",
+      jodoh: { kiri: daftar(kiri, JODOH_MAKS), kanan: daftar(kanan, JODOH_MAKS + 5), kunci: k },
+    };
+  }
   if (jenis !== "esai") return x;
   const contoh = typeof contohJawaban === "string" ? contohJawaban.trim() : "";
   let wajib = daftar(poinWajib, POIN_WAJIB_MAKS);
@@ -118,7 +130,12 @@ export function saringDenganLaporan(
     if (i >= SOAL_PER_PAKET_MAKS) return dilewati.push(`${cuplik(item)} (lebih dari ${SOAL_PER_PAKET_MAKS} soal)`);
     const h = soalPilihanSchema.safeParse(dariAi(item));
     if (!h.success) return dilewati.push(cuplik(item));
-    const kotak = h.data.perluGambar ? kotakDariAi((item as { gambar?: unknown }).gambar, jumlahFoto) : null;
+    let kotak = h.data.perluGambar ? kotakDariAi((item as { gambar?: unknown }).gambar, jumlahFoto) : null;
+    // Soal isi gambar: letak kotak kosong bernomor (untuk digambar di potongan).
+    if (kotak && h.data.jodoh) {
+      const titik = titikDariAi((item as { titik?: unknown }).titik, h.data.jodoh.kiri.length);
+      if (titik.length) kotak = { ...kotak, titik };
+    }
     const t = (item as { tandaFoto?: unknown }).tandaFoto;
     const tanda = h.data.jenis !== "esai" && Number.isInteger(t) && (t as number) >= 0 && (t as number) < h.data.options.length ? (t as number) : null;
     hasil.push({ soal: h.data, kotak, tanda });
