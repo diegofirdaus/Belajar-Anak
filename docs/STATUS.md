@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Tabel tampil sebagai tabel — di `pengembangan`
+## Tabel tampil sebagai tabel — SELESAI, dirilis langsung atas permintaan pemilik
 
 Masukan pemilik (2 Des 2026, soal IPA VII dengan tabel besaran/satuan dan asam-basa): tabel tampil sebagai teks biasa, susah dibaca anak.
 - `lib/tabel.ts` (`pecahTabel`): baris "| sel | sel |" (atau "a | b" berjumlah kolom sama, ≥ 2 baris) → blok tabel; baris pemisah markdown dilewati; judul kolom kalau ada pemisah atau ≥ 3 baris. `components/TeksKaya.tsx` menampilkan tabel bergaris (sel dibungkus, menggulir di tempat bila sangat lebar) + teks lain + huruf Arab.
