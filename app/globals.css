@@ -688,6 +688,8 @@ textarea.esai-contoh { min-height: 88px; }
 .potong-sudut.kanan-atas { left: 100%; top: 0; cursor: nesw-resize; }
 .potong-sudut.kiri-bawah { left: 0; top: 100%; cursor: nesw-resize; }
 .potong-sudut.kanan-bawah { left: 100%; top: 100%; cursor: nwse-resize; }
+.potong-titik { position: absolute; z-index: 2; width: 28px; height: 28px; border-radius: 50%; background: #1d4ed8; color: #fff; border: 2px solid #fff; font: 700 14px/24px system-ui, sans-serif; text-align: center; transform: translate(-50%, -50%); touch-action: none; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.potong-titik::before { content: ""; position: absolute; inset: -10px; }
 .danger-box { border-left: 6px solid var(--bad); padding-left: 12px; }
 .danger-box .row-btns { flex-direction: column; }
 
@@ -844,3 +846,30 @@ textarea.teks-bacaan { min-height: 220px; }
   .tabel-soal table { font-size: .86rem; }
   .tabel-soal th, .tabel-soal td { padding: 5px 5px; min-width: 2.6em; }
 }
+
+/* Soal menjodohkan / isi gambar bernomor: satu baris per item kiri, pilih pasangan dari daftar. */
+.jodoh-jawab { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.jodoh-jawab .jodoh-baris { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); }
+.jodoh-jawab .jodoh-baris label { font-weight: 700; overflow-wrap: anywhere; }
+.jodoh-jawab .jodoh-baris .k { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--soft); font-weight: 800; }
+.jodoh-jawab select { width: 100%; min-height: 44px; font-size: 1rem; }
+.jodoh-jawab select:disabled { opacity: 1; color: var(--fg); }
+.jodoh-jawab .jodoh-baris.ok { border-color: var(--good); }
+.jodoh-jawab .jodoh-baris.no { border-color: var(--bad); }
+.jodoh-jawab .jodoh-tanda { font-weight: 800; font-size: 1.2rem; }
+.jodoh-jawab .jodoh-baris.ok .jodoh-tanda { color: var(--good-text); }
+.jodoh-jawab .jodoh-baris.no .jodoh-tanda { color: var(--bad); }
+@media (max-width: 420px) {
+  .jodoh-jawab .jodoh-baris { grid-template-columns: minmax(0, 1fr) auto; }
+  .jodoh-jawab .jodoh-baris label { grid-column: 1 / -1; }
+}
+.jodoh-kunci .jodoh-baris { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.jodoh-kunci .esai-baris > .k { font-weight: 800; }
+@media (max-width: 420px) {
+  .jodoh-kunci .jodoh-baris { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .jodoh-kunci .jodoh-baris select { grid-column: 2 / 3; }
+}
+.stimulus-pratinjau { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow-wrap: anywhere; }
+.stimulus-ubah { margin-top: 6px; }
+.stimulus-ubah summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; }
+.stimulus-ubah textarea { width: 100%; margin-top: 6px; }

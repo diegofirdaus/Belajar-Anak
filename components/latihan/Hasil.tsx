@@ -60,7 +60,7 @@ export function Hasil({
         <p className="muted">
           {pct}% benar · {paket.topik} · {paket.level === "pilihan" ? "soal pilihan" : `level ${labelLevel(paket.level, paket.mapel)}`}
         </p>
-        {paket.soal.some((q) => q.jenis === "esai") && (
+        {paket.soal.some((q) => q.jenis === "esai" || q.jenis === "jodoh") && (
           <ul className="rekap-hasil" aria-label="Rincian hasil">
             <li className="r-benar">Benar {benar - (hasil.catatan ?? 0)}</li>
             <li className="r-catatan">Benar dengan catatan {hasil.catatan ?? 0}</li>

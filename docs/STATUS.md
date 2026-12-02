@@ -185,6 +185,18 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## Soal menjodohkan, isi nama bagian gambar, dan isian tabel — di `pengembangan`, BELUM dicoba pemilik
+
+Masukan pemilik (2 Des 2026): soal bergambar yang bagiannya harus diisi, dan soal mencocokkan kiri–kanan. Keputusan pemilik: anak **memilih dari daftar** (cara A), bukan mengetik; isian tabel ikut dibuat.
+- Jenis soal baru `jenis: "jodoh"` (`lib/jodoh.ts`): `jodoh: { kiri, kanan, kunci }` (kanan boleh lebih banyak, sebagai pengecoh; maks 15 item kiri). Anak memilih pasangan per item kiri lewat daftar (`<select>`), lalu "Periksa".
+- Penilaian oleh kode, tiga tingkat seperti esai: semua tepat = benar; sebagian = **benar dengan catatan** (dihitung benar, kartu & titik kuning, "X dari Y pasangan sudah tepat"); tidak ada = salah. Pasangan yang salah ditunjukkan pasangan benarnya. Kunci tidak dikirim ke browser.
+- "Acak urutan pilihan" mengacak urutan daftar kanan (`acakJodoh`).
+- **Isi nama bagian gambar** = soal jodoh dengan gambar: AI memberi letak tiap kotak kosong (`titik`, skala halaman); nomor biru 1, 2, 3 digambar di potongan (`potongGambar`), bisa digeser orang tua di layar potong. Item kiri "Nomor 1…n", daftar kanan dari bank kata di lembar (atau jawaban + 1–2 pengecoh).
+- **Isian tabel**: tabel ditulis di teks bersama (sel kosong "…"), satu soal esai pendek per sel kosong.
+- Baca foto/PDF & rapikan: skema AI menambah `kiri`, `kanan`, `kunciJodoh`, `titik`; AI menentukan pasangan sendiri (garis di lembar bisa jawaban siswa). Soal jodoh tidak lengkap dilaporkan sebagai terlewat.
+- Editor "Cek dulu": `EditorJodoh` (ubah item kiri/kanan, pilih pasangan benar, tambah/hapus). Dashboard: hasil per pasangan + kunci. Soal mirip: contoh jodoh ditulis sebagai pasangan; jodoh bergambar dilewati.
+- Uji: `jodoh-test.ts`, `api24-test.mjs`, `jodoh-ui-test.js`. `admin-test.ts` disesuaikan (5 pilihan).
+
 ## Tabel tampil sebagai tabel — SELESAI, dirilis langsung atas permintaan pemilik
 
 Masukan pemilik (2 Des 2026, soal IPA VII dengan tabel besaran/satuan dan asam-basa): tabel tampil sebagai teks biasa, susah dibaca anak.

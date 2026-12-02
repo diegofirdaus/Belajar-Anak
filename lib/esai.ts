@@ -1,3 +1,4 @@
+import type { HasilJodoh } from "./jodoh";
 // Soal esai pada soal pilihan orang tua (STATUS "BERIKUTNYA" no. 2). Logika murni, dipakai server dan browser.
 // AI hanya menilai per poin (ada/tidak + kutipan + fakta keliru). Keputusan dihitung di sini:
 // benar (semua poin wajib), benar dengan catatan (sebagian poin wajib), atau belum tepat.
@@ -92,14 +93,14 @@ export function hasilKosong(kunci: KunciEsai, teks: string): HasilEsai {
 export const bisaDitambah = (h: HasilEsai) => h.poin.filter((p) => !p.wajib && !p.ada).map((p) => p.poin);
 
 /** Jumlah per jenis hasil satu sesi: benar penuh, benar dengan catatan, salah. */
-export function rekapHasil(daftar: ({ benar: boolean; esai?: HasilEsai | null } | null | undefined)[]) {
+export function rekapHasil(daftar: ({ benar: boolean; esai?: HasilEsai | null; jodoh?: HasilJodoh | null } | null | undefined)[]) {
   let benar = 0;
   let catatan = 0;
   let salah = 0;
   for (const x of daftar) {
     if (!x) continue;
     if (!x.benar) salah++;
-    else if (x.esai?.catatan) catatan++;
+    else if (x.esai?.catatan || x.jodoh?.catatan) catatan++;
     else benar++;
   }
   return { benar, catatan, salah };
@@ -111,7 +112,9 @@ export type DetailSoal = {
   options: string[];
   answer: number;
   pilihan: number | null;
-  jenis?: "esai";
+  jenis?: "esai" | "jodoh";
   benar?: boolean;
   esai?: HasilEsai | null;
+  /** Soal jodoh: item kiri, pilihan kanan, dan hasil per pasangan. */
+  jodoh?: (HasilJodoh & { kiri: string[]; kanan: string[] }) | null;
 };

@@ -1,6 +1,7 @@
 // Soal pilihan dari orang tua (brief 6 `question_sets`, 7.8). Dipakai server dan browser.
 import { z } from "zod";
 import { gambarIdSchema } from "./gambarSoal";
+import { JODOH_MAKS, hurufKiri, type KunciJodoh } from "./jodoh";
 import { MAPEL, jenjangOf, kelasShort } from "./kelas";
 
 export const JUDUL_MAKS = 60;
@@ -35,8 +36,10 @@ export type SoalPilihan = {
   optionsAdded: boolean;
   /** Dari foto: soal bergantung pada gambar/diagram yang tidak bisa ditampilkan. */
   perluGambar?: boolean;
-  jenis?: "esai";
+  jenis?: "esai" | "jodoh";
   esai?: KunciEsai;
+  /** Soal menjodohkan / isi gambar bernomor: item kiri, pilihan kanan, kunci. */
+  jodoh?: KunciJodoh;
   /** Potongan gambar dari foto (`families/{uid}/gambarSoal/{id}`), tampil di atas soal. */
   gambarId?: string;
   /** Teks bersama (mis. "Perhatikan kutipan berita berikut!" + isinya) yang dipakai beberapa soal; tampil di atas soal. */
@@ -44,6 +47,15 @@ export type SoalPilihan = {
 };
 
 const teks = (maks: number) => z.string().transform((s) => s.trim()).pipe(z.string().min(1).max(maks));
+
+export const jodohSchema = z
+  .object({
+    kiri: z.array(teks(300)).min(2, "Soal menjodohkan butuh minimal 2 item.").max(JODOH_MAKS),
+    kanan: z.array(teks(300)).min(2).max(JODOH_MAKS + 5),
+    kunci: z.array(z.number().int().min(0)),
+  })
+  .strict()
+  .refine((j) => j.kunci.length === j.kiri.length && j.kunci.every((k) => k < j.kanan.length), "Kunci menjodohkan belum lengkap.");
 
 export const esaiSchema = z
   .object({
@@ -78,8 +90,9 @@ export const soalPilihanSchema = z
     keyGuessed: z.boolean(),
     optionsAdded: z.boolean(),
     perluGambar: z.boolean().optional(),
-    jenis: z.literal("esai").optional(),
+    jenis: z.enum(["esai", "jodoh"]).optional(),
     esai: esaiSchema.optional(),
+    jodoh: jodohSchema.optional(),
     gambarId: gambarIdSchema.optional(),
     stimulus: z
       .string()
@@ -88,6 +101,13 @@ export const soalPilihanSchema = z
       .optional(),
   })
   .superRefine((s, ctx) => {
+    if (s.jenis === "jodoh") {
+      if (s.options.length) ctx.addIssue({ code: "custom", message: "Soal menjodohkan tidak punya pilihan A–E." });
+      if (!s.jodoh) ctx.addIssue({ code: "custom", message: "Soal menjodohkan butuh daftar kiri, kanan, dan kunci." });
+      if (s.esai) ctx.addIssue({ code: "custom", message: "Kunci esai hanya untuk soal esai." });
+      return;
+    }
+    if (s.jodoh) ctx.addIssue({ code: "custom", message: "Daftar menjodohkan hanya untuk soal menjodohkan." });
     if (s.jenis === "esai") {
       if (s.options.length) ctx.addIssue({ code: "custom", message: "Soal esai tidak punya pilihan jawaban." });
       if (!s.esai) ctx.addIssue({ code: "custom", message: "Soal esai butuh contoh jawaban dan poin wajib." });
@@ -107,7 +127,12 @@ export function tulisTeksSoal(soal: SoalPilihan[]): string {
   return soal
     .map((s, i) => {
       const baris = s.stimulus && s.stimulus !== soal[i - 1]?.stimulus ? [`Teks untuk soal berikut:\n${s.stimulus}\n`, `${i + 1}. ${s.q}`] : [`${i + 1}. ${s.q}`];
-      if (s.jenis === "esai") {
+      if (s.jenis === "jodoh" && s.jodoh) {
+        const j = s.jodoh;
+        j.kiri.forEach((x, k) => baris.push(`${hurufKiri(k)}. ${x}`));
+        j.kanan.forEach((x, k) => baris.push(`${k + 1}) ${x}`));
+        if (!s.keyGuessed) baris.push(`Kunci: ${j.kunci.map((x, k) => `${hurufKiri(k)}-${x + 1}`).join(", ")}`);
+      } else if (s.jenis === "esai") {
         if (s.esai?.contoh && !s.keyGuessed) baris.push(`Jawaban: ${s.esai.contoh}`);
       } else {
         s.options.forEach((o, k) => baris.push(`${HURUF_PILIHAN[k]}. ${o}`));

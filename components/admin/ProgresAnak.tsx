@@ -610,6 +610,41 @@ function BarisRiwayat({ x, anak, sesi, onSesiHabis }: { x: Riwayat; anak: Progre
           {detail && (
             <ol className="pv">
               {detail.map((d, i) => {
+                if (d.jenis === "jodoh") {
+                  const j = d.jodoh;
+                  const tepat = j?.benarPer.filter(Boolean).length ?? 0;
+                  return (
+                    <li key={i} className={d.benar ? "pv-q" : "pv-q salah"}>
+                      <div className="pv-q-soal">
+                        {i + 1}. <TeksKaya teks={d.q} />
+                      </div>
+                      {!j || j.pilihan.every((x) => x < 0) ? (
+                        <p className="small muted">Tidak dijawab.</p>
+                      ) : (
+                        <>
+                          <p className="small">
+                            Jawaban {anak.name}:{" "}
+                            <b>{tepat === j.kunci.length ? "✓ Benar" : tepat > 0 ? "✓ Benar dengan catatan" : "✗ Salah"}</b> · {tepat} dari {j.kunci.length} pasangan tepat
+                          </p>
+                          <ul className="esai-hasil small">
+                            {j.kiri.map((x, k) => (
+                              <li key={k} className={j.benarPer[k] ? "ada" : "belum"}>
+                                <span aria-hidden="true">{j.benarPer[k] ? "✓" : "✗"}</span> <TeksCampur teks={x} /> →{" "}
+                                <TeksCampur teks={j.kanan[j.pilihan[k]] ?? "(kosong)"} />
+                                {!j.benarPer[k] && (
+                                  <>
+                                    {" "}
+                                    (kunci: <TeksCampur teks={j.kanan[j.kunci[k]] ?? ""} />)
+                                  </>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                    </li>
+                  );
+                }
                 if (d.jenis === "esai")
                   return (
                     <SoalEsaiRiwayat

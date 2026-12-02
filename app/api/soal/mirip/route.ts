@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jumlahSoalMirip } from "@/lib/soalPilihan";
+import { jumlahSoalMirip, type SoalPilihan } from "@/lib/soalPilihan";
 import { MODEL_SOAL, mintaJson } from "@/lib/server/ai/claude";
 import { SKEMA_PAKET_SOAL, promptSoalBacaan, promptSoalMirip } from "@/lib/server/ai/prompt";
 import { saringSoal } from "@/lib/server/ai/validasi";
@@ -9,6 +9,16 @@ import { ambilJatah, catatAi, kembalikanJatah } from "@/lib/server/pemakaian";
 import { getPlayer } from "@/lib/server/players";
 import { simpanSesi } from "@/lib/server/sesi";
 import { ambilPaketUntuk } from "@/lib/server/soalPilihan";
+
+/**
+ * Contoh untuk soal mirip: pilihan ganda dulu, lalu esai dan menjodohkan.
+ * Soal isi gambar (menjodohkan dengan gambar) tidak berguna tanpa gambarnya, jadi dilewati kalau ada contoh lain.
+ */
+function contohMirip(qs: SoalPilihan[]): SoalPilihan[] {
+  const tanpaGambarJodoh = qs.filter((q) => !(q.jenis === "jodoh" && (q.gambarId || q.perluGambar)));
+  const daftar = tanpaGambarJodoh.length ? tanpaGambarJodoh : qs;
+  return [...daftar.filter((q) => q.options.length), ...daftar.filter((q) => !q.options.length)];
+}
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -38,7 +48,7 @@ export function POST(req: Request) {
               mapel: paket.subject,
               judul: paket.title,
               n,
-              contoh: [...paket.questions.filter((q) => q.options.length), ...paket.questions.filter((q) => !q.options.length)],
+              contoh: contohMirip(paket.questions),
             }),
         skema: SKEMA_PAKET_SOAL,
       });

@@ -42,7 +42,7 @@ D. w
 E. lima
 Kunci: d`);
 ok(r.galat.join(" | ") === 'Soal nomor 1 belum punya pilihan A, B, dan seterusnya. | Soal nomor 2 belum punya baris "Kunci: ...". | Soal nomor 3 belum punya baris "Kunci: ...".', "galat per nomor soal", r.galat);
-ok(r.soal.length === 1 && r.soal[0].options.length === 4 && r.soal[0].answer === 3, "pilihan maksimal 4 (E diabaikan)", r.soal[0]);
+ok(r.soal.length === 1 && r.soal[0].options.length === 5 && r.soal[0].answer === 3, "pilihan sampai E (5 pilihan) terbaca", r.soal[0]);
 ok(bacaManual("teks bebas tanpa nomor").soal.length === 0 && bacaManual("teks bebas tanpa nomor").galat.length === 0, "tanpa nomor: tidak ada soal, tidak ada galat");
 
 ok(judulBawaan("Matematika", 7) === "Matematika Kelas 7 SMP", "judul bawaan");
