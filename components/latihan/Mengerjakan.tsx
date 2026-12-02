@@ -1,5 +1,6 @@
 "use client";
 
+import { TeksKaya } from "@/components/TeksKaya";
 import { TeksCampur } from "@/components/TeksCampur";
 import { useEffect, useId, useRef, useState } from "react";
 import { GambarSoal } from "@/components/GambarSoal";
@@ -63,7 +64,7 @@ export function Mengerjakan({
   const [teks, setTeks] = useState("");
   const idEsai = useId();
   const fb = useRef<HTMLDivElement>(null);
-  const teksSoal = useRef<HTMLParagraphElement>(null);
+  const teksSoal = useRef<HTMLDivElement>(null);
 
   const soal = paket.soal[i];
   const h = hasil[i];
@@ -154,20 +155,16 @@ export function Mengerjakan({
         >
           <summary>{bacaanTerbuka ? "Bacaan (ketuk untuk menutup)" : "Buka bacaan"}</summary>
           <div className="bacaan-teks" dir="auto" tabIndex={0} aria-label="Isi bacaan">
-            {teksBacaan.split(/\n\s*\n/).map((par, k) => (
-              <p key={k} dir="auto">
-                <TeksCampur teks={par.trim()} />
-              </p>
-            ))}
+            <TeksKaya teks={teksBacaan} paragraf />
           </div>
         </details>
       )}
 
       <section className="card" aria-label={`Soal ${i + 1}`}>
         {soal.gambarId && <GambarSoal key={soal.gambarId} id={soal.gambarId} alt={`Gambar untuk soal ${i + 1}`} />}
-        <p className="qtext" ref={teksSoal} tabIndex={-1} dir="auto">
-          <TeksCampur teks={soal.q} />
-        </p>
+        <div className="qtext" ref={teksSoal} tabIndex={-1} dir="auto">
+          <TeksKaya teks={soal.q} />
+        </div>
         {soal.jenis === "esai" ? (
           <div className="esai-jawab">
             <label htmlFor={`${idEsai}-jawab`}>Jawabanmu</label>

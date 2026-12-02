@@ -1,5 +1,6 @@
 "use client";
 
+import { TeksKaya } from "@/components/TeksKaya";
 import { TeksCampur } from "@/components/TeksCampur";
 import { useEffect, useId, useMemo, useState } from "react";
 import { api, apiMessage, ApiFailure } from "@/lib/api";
@@ -623,9 +624,9 @@ function BarisRiwayat({ x, anak, sesi, onSesiHabis }: { x: Riwayat; anak: Progre
                 const benar = d.pilihan === d.answer;
                 return (
                   <li key={i} className={benar ? "pv-q" : "pv-q salah"}>
-                    <p>
-                      {i + 1}. <TeksCampur teks={d.q} />
-                    </p>
+                    <div className="pv-q-soal">
+                      {i + 1}. <TeksKaya teks={d.q} />
+                    </div>
                     <p className="small">
                       {d.pilihan === null ? (
                         <span className="muted">Tidak dijawab.</span>
@@ -669,9 +670,9 @@ function SoalEsaiRiwayat({
   const benar = Boolean(d.benar);
   return (
     <li className={benar ? "pv-q" : "pv-q salah"}>
-      <p>
-        {nomor + 1}. <TeksCampur teks={d.q} /> <span className="tag-esai">Esai</span>
-      </p>
+      <div className="pv-q-soal">
+        {nomor + 1}. <TeksKaya teks={d.q} /> <span className="tag-esai">Esai</span>
+      </div>
       {!e ? (
         <p className="small muted">Tidak dijawab.</p>
       ) : (
