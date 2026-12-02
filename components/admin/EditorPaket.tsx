@@ -1,6 +1,7 @@
 "use client";
 
 import { TeksKaya } from "@/components/TeksKaya";
+import { adaTabel } from "@/lib/tabel";
 import { TeksCampur } from "@/components/TeksCampur";
 import { useId, useRef, useState } from "react";
 import { Segment } from "@/components/Segment";
@@ -812,14 +813,36 @@ export function EditorPaket({
                       Teks bersama untuk soal {i + 1}
                       {akhirKelompok(i) > i ? `–${akhirKelompok(i) + 1}` : ""} (tampil di atas soal)
                     </label>
-                    <textarea
-                      id={`${id}-stim-${i}`}
-                      dir="auto"
-                      maxLength={STIMULUS_MAKS}
-                      value={q.stimulus}
-                      onChange={(e) => ubahStimulus(i, e.target.value)}
-                    />
-                    <span className="pv-note">Kosongkan kalau soal ini tidak butuh teks bersama.</span>
+                    {adaTabel(q.stimulus) ? (
+                      <>
+                        {/* Tabel: tampilkan seperti yang dilihat anak; teks mentah "| … |" hanya saat diubah. */}
+                        <div className="stimulus-pratinjau" dir="auto">
+                          <TeksKaya teks={q.stimulus} paragraf />
+                        </div>
+                        <details className="stimulus-ubah">
+                          <summary>Ubah teks bersama</summary>
+                          <textarea
+                            id={`${id}-stim-${i}`}
+                            dir="auto"
+                            maxLength={STIMULUS_MAKS}
+                            value={q.stimulus}
+                            onChange={(e) => ubahStimulus(i, e.target.value)}
+                          />
+                          <span className="pv-note">Tabel ditulis per baris: | sel | sel |. Kosongkan kalau soal ini tidak butuh teks bersama.</span>
+                        </details>
+                      </>
+                    ) : (
+                      <>
+                        <textarea
+                          id={`${id}-stim-${i}`}
+                          dir="auto"
+                          maxLength={STIMULUS_MAKS}
+                          value={q.stimulus}
+                          onChange={(e) => ubahStimulus(i, e.target.value)}
+                        />
+                        <span className="pv-note">Kosongkan kalau soal ini tidak butuh teks bersama.</span>
+                      </>
+                    )}
                   </div>
                 )}
                 {q.stimulus !== undefined && q.stimulus === soal[i - 1]?.stimulus && (

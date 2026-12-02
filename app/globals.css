@@ -869,3 +869,7 @@ textarea.teks-bacaan { min-height: 220px; }
   .jodoh-kunci .jodoh-baris { grid-template-columns: auto minmax(0, 1fr) auto; }
   .jodoh-kunci .jodoh-baris select { grid-column: 2 / 3; }
 }
+.stimulus-pratinjau { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow-wrap: anywhere; }
+.stimulus-ubah { margin-top: 6px; }
+.stimulus-ubah summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; }
+.stimulus-ubah textarea { width: 100%; margin-top: 6px; }

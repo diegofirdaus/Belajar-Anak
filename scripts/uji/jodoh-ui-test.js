@@ -73,6 +73,9 @@ const ok = (c, n, x = '') => { console.log(`${c ? 'LULUS' : 'GAGAL'}  ${n}${x !=
   await kartu1.getByLabel('Soal 1, pasangan yang benar untuk a').selectOption({ label: '2) Rumput' });
   await kartu1.getByRole('button', { name: 'Hapus item kiri c soal 1' }).click();
   ok(await kartu1.locator('.jodoh-kunci select').count() === 2, 'hapus item kiri');
+  ok(await p.locator('.stimulus-pratinjau table').isVisible() && !(await p.locator('.stimulus-ubah textarea').isVisible()), 'editor: tabel teks bersama tampil sebagai tabel, teks mentah tersembunyi');
+  await p.locator('.stimulus-ubah summary').click();
+  ok(await p.locator('.stimulus-ubah textarea').isVisible(), 'editor: "Ubah teks bersama" membuka teks mentah');
   await audit('editor jodoh');
   await p.screenshot({ path: `${out}/jodoh-editor.png`, fullPage: true });
   await p.getByLabel('Judul paket').fill('Tumbuhan & hewan');
