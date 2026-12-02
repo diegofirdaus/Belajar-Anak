@@ -185,6 +185,15 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## Tabel tampil sebagai tabel — SELESAI, dirilis langsung atas permintaan pemilik
+
+Masukan pemilik (2 Des 2026, soal IPA VII dengan tabel besaran/satuan dan asam-basa): tabel tampil sebagai teks biasa, susah dibaca anak.
+- `lib/tabel.ts` (`pecahTabel`): baris "| sel | sel |" (atau "a | b" berjumlah kolom sama, ≥ 2 baris) → blok tabel; baris pemisah markdown dilewati; judul kolom kalau ada pemisah atau ≥ 3 baris. `components/TeksKaya.tsx` menampilkan tabel bergaris (sel dibungkus, menggulir di tempat bila sangat lebar) + teks lain + huruf Arab.
+- Dipakai di soal (`.qtext` kini `<div>`), kartu bacaan/teks bersama, kartu "Cek dulu" (`.pv-q-soal`), dan detail dashboard.
+- Prompt: `ATURAN_TABEL` di baca foto (q & teksBersama; tabel bukan "perluGambar"), rapikan, salin bacaan, teks bersama, dan pembuat soal (data tabel). Soal lama yang tabelnya sudah ditulis "a | b | c" langsung tampil sebagai tabel; yang dulu diringkas jadi kalimat perlu dibaca ulang.
+- Huruf Arab sudah didukung sejak 22 Nov (dikonfirmasi ke pemilik).
+- Uji: `tabel-test.ts`, `tabel-ui-test.js`; `dokumen-ui-test.js` disesuaikan (`.pv-q-soal`).
+
 ## PDF panjang per 2 halaman, paket 100 soal, mapel Seni Budaya — SELESAI, dirilis langsung atas permintaan pemilik
 
 Pemilik mengirim "LATIHAN SOAL PTS SENI BUDAYA 7" (64 soal, 5 halaman, banyak gambar not balok/recorder) (29 Nov 2026).

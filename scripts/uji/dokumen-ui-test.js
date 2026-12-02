@@ -158,7 +158,7 @@ function buatPdf(isi, jumlah = 1) {
   await p.locator('.toast', { hasText: '4 soal terbaca dari PDF' }).waitFor({ timeout: 20000 });
   const bagianPdf = semuaPermintaan().slice(nPanjang).map((b) => /DIMULAI di halaman (\d+(?:–\d+)?)/.exec(b.messages[0].content.find((x) => x.type === 'text').text)?.[1]).sort();
   ok(JSON.stringify(bagianPdf) === '["1–2","3–4","5"]', 'PDF 5 halaman: 3 permintaan (hlm 1–2, 3–4, 5)', JSON.stringify(bagianPdf));
-  const judulSoal = await p.locator('.pv-q > p').allInnerTexts();
+  const judulSoal = await p.locator('.pv-q .pv-q-soal').allInnerTexts();
   ok(judulSoal.length === 4 && judulSoal.map((t) => t.replace(/^\d+\.\s*/, '')).join('|') === 'Soal halaman 1?|Soal halaman 2?|Soal halaman 3?|Soal halaman 4?', 'hasil digabung berurutan; halaman tanpa soal tidak dianggap gagal', judulSoal.join('|'));
   ok((await p.getByLabel('Soal', { exact: true }).inputValue()).startsWith('1. Soal halaman 1?') && (await p.getByLabel('Soal', { exact: true }).inputValue()).includes('4. Soal halaman 4?'), 'teks kolom Soal bernomor berurutan');
   ok(await p.locator('.pv-q').nth(2).locator('.potong').isVisible(), 'gambar dari halaman 3 diusulkan dipotong');

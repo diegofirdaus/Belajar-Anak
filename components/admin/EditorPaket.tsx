@@ -1,5 +1,6 @@
 "use client";
 
+import { TeksKaya } from "@/components/TeksKaya";
 import { TeksCampur } from "@/components/TeksCampur";
 import { useId, useRef, useState } from "react";
 import { Segment } from "@/components/Segment";
@@ -810,9 +811,9 @@ export function EditorPaket({
                 {q.stimulus !== undefined && q.stimulus === soal[i - 1]?.stimulus && (
                   <span className="pv-note">Memakai teks bersama di atas.</span>
                 )}
-                <p>
-                  {i + 1}. <TeksCampur teks={q.q} />
-                </p>
+                <div className="pv-q-soal">
+                  {i + 1}. <TeksKaya teks={q.q} />
+                </div>
                 {q.esai && <span className="tag-esai">Esai · anak mengetik jawaban</span>}
                 {q.keyGuessed && (
                   <span className="pv-note warn">

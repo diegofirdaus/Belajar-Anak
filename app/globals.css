@@ -831,3 +831,16 @@ textarea.teks-bacaan { min-height: 220px; }
 .rekap-hasil .r-catatan { color: var(--catatan-text); }
 .rekap-hasil .r-salah { color: var(--bad); }
 .teks-catatan { color: var(--catatan-text); }
+
+/* Tabel di soal, teks bersama, dan bacaan (format "| sel | sel |") */
+.tabel-soal { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.tabel-soal:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tabel-soal table { border-collapse: collapse; width: 100%; font-size: .95rem; font-weight: 400; line-height: 1.35; background: var(--card); }
+.tabel-soal th, .tabel-soal td { border: 1.5px solid var(--line, #8a7a66); padding: 6px 8px; text-align: left; vertical-align: top; min-width: 3.2em; overflow-wrap: break-word; }
+.tabel-soal th { background: var(--soft); font-weight: 800; }
+.teks-baris { white-space: pre-line; }
+.pv-q-soal { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .tabel-soal table { font-size: .86rem; }
+  .tabel-soal th, .tabel-soal td { padding: 5px 5px; min-width: 2.6em; }
+}

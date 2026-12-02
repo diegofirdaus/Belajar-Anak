@@ -2,6 +2,10 @@ import "server-only";
 
 import { fase, kelasLong, mapelIslam, mapelOlimpiade, namaKompetisi, usia, type Level } from "@/lib/kelas";
 
+/** Tabel ditulis per baris "| sel | sel |" supaya tampil sebagai tabel sungguhan di layar anak. */
+const ATURAN_TABEL =
+  'Tabel ditulis sebagai baris "| sel | sel | sel |": satu baris tabel per baris teks (pakai baris baru di dalam teks), baris pertama berisi judul kolom, isi sel disalin persis. Jangan meringkas tabel menjadi kalimat dan jangan memakai tabel untuk hal yang bukan tabel.';
+
 /** Kriteria tiap level untuk soal biasa. Level sulit sengaja ketat: dulu terlalu mirip level sedang. */
 function kriteriaLevel(level: Level, kl: string): string[] {
   if (level === "mudah") return [`Kriteria level mudah: konsep dasar, satu langkah, bahasa lugas.`];
@@ -60,6 +64,7 @@ export function promptSoalBaru(p: { kelas: number; mapel: string; topik: string;
     `- Setiap soal berbeda, tidak mengulang ide yang sama.`,
     `- "explain": ${p.level === "sulit" ? "2-4" : "1-3"} kalimat yang mudah dipahami anak usia ${u} tahun. Jika ada hitungan, tunjukkan langkahnya. Nada ramah dan menyemangati. Jangan menyebut huruf pilihan (A/B/C/D).`,
     `- Hitung ulang dan periksa setiap kunci jawaban sebelum menulis.`,
+    `- Kalau soal memakai data berbentuk tabel: ${ATURAN_TABEL}`,
     `- Jika materi tidak cocok untuk sekolah, buat soal tentang materi sekolah yang paling dekat.`,
     `Balas sebagai JSON dengan bentuk {"soal":[{"q":"teks soal","options":["...","...","...","..."],"answer":0,"explain":"..."}]}.`,
     `"answer" adalah indeks (0-3) dari pilihan yang benar.`,
@@ -137,7 +142,7 @@ export function promptOlimpiade(p: { kelas: number; mapel: string; topik: string
     ...(p.gaya === "lomba" ? ciriLomba({ mapel: p.mapel, kelas: p.kelas, kl }) : ciriPenalaran(kl)),
     ...aturanIslam(p.mapel, u),
     `- Bervariasi: jangan ada dua soal dengan ide atau teknik penyelesaian yang sama.`,
-    `- Jika butuh data, tulis lengkap di dalam teks soal. Jangan bergantung pada gambar.`,
+    `- Jika butuh data, tulis lengkap di dalam teks soal. Jangan bergantung pada gambar. Data tabel: ${ATURAN_TABEL}`,
     ...(inggris
       ? [
           `Khusus Bahasa Inggris:`,
@@ -201,7 +206,7 @@ function aturanEsai(u: number, indent = ""): string[] {
 /** Teks bersama (kutipan berita, cerita, puisi, tabel, data) yang dipakai beberapa soal. */
 function aturanTeksBersama(indent = ""): string[] {
   return [
-    `Teks bersama: kalau ada bacaan, kutipan berita, cerita, puisi, dialog, tabel, atau data yang dipakai oleh satu soal atau lebih (misalnya diawali "Perhatikan kutipan berita berikut!" atau "Bacalah teks berikut untuk menjawab soal nomor 3-5"), salin UTUH termasuk kalimat pengantarnya ke "teksBersama" di SETIAP soal yang memakainya. Jangan dimasukkan ke "q". Tabel ditulis per baris, kolom dipisah " | ".`,
+    `Teks bersama: kalau ada bacaan, kutipan berita, cerita, puisi, dialog, tabel, atau data yang dipakai oleh satu soal atau lebih (misalnya diawali "Perhatikan kutipan berita berikut!" atau "Bacalah teks berikut untuk menjawab soal nomor 3-5"), salin UTUH termasuk kalimat pengantarnya ke "teksBersama" di SETIAP soal yang memakainya. Jangan dimasukkan ke "q". ${ATURAN_TABEL}`,
     `Soal yang tidak memakai teks bersama: "teksBersama" "".`,
   ].map((x) => indent + x);
 }
@@ -230,6 +235,7 @@ export function promptRapikan(p: { kelas: number; mapel: string; teks: string })
     `- Ambil semua soal yang ada di teks. Jangan menambah soal baru dan jangan membuang soal.`,
     `- Pertahankan kalimat soal dan pilihan sedekat mungkin dengan aslinya. Rapikan salah ketik ringan saja.`,
     `- ${ATURAN_ARAB}`,
+    `- ${ATURAN_TABEL}`,
     `- Soal dengan 5 pilihan (A–E) ditulis lengkap kelima pilihannya; jangan dibuang dan jangan dikurangi. Jika soal pilihan ganda punya kurang dari 4 pilihan, lengkapi menjadi tepat 4 pilihan dengan pengecoh yang masuk akal, lalu isi "optionsAdded": true.`,
     `- Jika kunci jawaban ditulis di teks, pakai kunci itu. Jika tidak ditulis, tentukan jawaban yang benar, hitung ulang untuk memastikan, lalu isi "keyGuessed": true.`,
     `- "explain": 1-3 kalimat yang mudah dipahami anak usia ${u} tahun. Jika ada hitungan, tunjukkan langkahnya. Jangan menyebut huruf pilihan.`,
@@ -335,7 +341,7 @@ export function promptSalinBacaan(p: { kelas: number; mapel: string; jumlah: num
     `Aturan:`,
     `- Salin persis kata demi kata. Jangan meringkas, menambah, menerjemahkan, atau memperbaiki isi. Perbaiki hanya pemenggalan kata di ujung baris.`,
     `- Pertahankan judul, subjudul, dan pembagian paragraf (pisahkan paragraf dengan satu baris kosong). Daftar bernomor/berpoin tetap ditulis sebagai daftar.`,
-    `- Tabel ditulis per baris, kolom dipisah " | ".`,
+    `- ${ATURAN_TABEL}`,
     `- ${ATURAN_ARAB}`,
     `- Lewati nomor halaman, kepala/kaki halaman, logo, dan nama/identitas siswa atau sekolah.`,
     `- Gambar tidak disalin. Keterangan gambar (caption) boleh disalin bila menjelaskan isi bacaan.`,
@@ -457,6 +463,7 @@ export function promptBacaFoto(p: { kelas: number; mapel: string; jumlah: number
     `Aturan:`,
     `- Tulis notasi matematika sebagai teks biasa: pecahan "3/4", pangkat "2^3", akar "√9", kali "×", bagi ":".`,
     `- ${ATURAN_ARAB}`,
+    `- Tabel di dalam soal (di "q" atau "teksBersama"): ${ATURAN_TABEL} Tabel tidak dianggap gambar ("perluGambar" false untuk tabel yang bisa ditulis).`,
     `- Jangan menyalin identitas siswa yang ada di lembar (nama, kelas, nomor absen, nama sekolah, nilai, tanda tangan). Nama tokoh di dalam kalimat soal boleh tetap.`,
     `- Bagian yang tidak terbaca ditulis "[tidak terbaca]". Jangan mengarang isi soal.`,
     `- Jangan menambah soal yang tidak ada di ${kata}. Jika ${kata} tidak berisi soal, kembalikan "soal" kosong.`,
