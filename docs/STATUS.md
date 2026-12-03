@@ -185,7 +185,15 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Soal menjodohkan, isi nama bagian gambar, dan isian tabel — di `pengembangan`, BELUM dicoba pemilik
+## Jumlah soal dari bacaan bebas — SELESAI, dirilis lewat PR ke main atas permintaan pemilik
+
+Masukan ibu (3 Des 2026): jumlah soal "Buat dari bacaan" jangan hanya 5/10/15 dan esai jangan hanya 0–3.
+- Editor: dua isian angka, **Soal pilihan ganda** dan **Soal esai** (bebas, total 1–100 = `SOAL_PER_PAKET_MAKS`; boleh semua esai). Catatan di bawahnya: total, peringatan bacaan pendek (> 20 soal, bacaan < 2.000 huruf), dan perkiraan waktu (> 30 soal).
+- Soal dibuat **per bagian maks 10 soal** (`BACAAN_PER_BAGIAN`, `bagiSoalBacaan`), 3 bagian sekaligus, dengan kemajuan "(x/y bagian)" di tombol. Tiap bagian diminta memusatkan soal pada bagian bacaan yang berbeda (`bagian: {ke, dari}` di prompt) supaya tidak berulang; soal kembar dibuang; pilihan ganda dulu, esai di akhir. Bagian yang gagal dilaporkan, soal yang sudah jadi tetap bisa disimpan.
+- `soalBacaanSchema`: `n` 1–10 per permintaan, `esai` ≤ `n`, `bagian` opsional. Setiap bagian memakai 1 jatah AI orang tua (100/keluarga/hari).
+- Uji: `api17-test.mjs`, `bacaan-ui-test.js` (25 PG + 10 esai → 35 soal, > 100 ditolak).
+
+## Soal menjodohkan, isi nama bagian gambar, dan isian tabel — SELESAI, sudah dicoba pemilik di preview ("aman"), dirilis lewat PR #24 ke main
 
 Masukan pemilik (2 Des 2026): soal bergambar yang bagiannya harus diisi, dan soal mencocokkan kiri–kanan. Keputusan pemilik: anak **memilih dari daftar** (cara A), bukan mengetik; isian tabel ikut dibuat.
 - Jenis soal baru `jenis: "jodoh"` (`lib/jodoh.ts`): `jodoh: { kiri, kanan, kunci }` (kanan boleh lebih banyak, sebagai pengecoh; maks 15 item kiri). Anak memilih pasangan per item kiri lewat daftar (`<select>`), lalu "Periksa".

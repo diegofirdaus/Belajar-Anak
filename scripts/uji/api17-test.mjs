@@ -44,7 +44,16 @@ r = await soalBacaan({ level: 'sulit', n: 5, esai: 0 });
 b = terakhir();
 ok(r.status === 200 && r.body.soal.length === 5 && b.output_config.effort === 'high' && prompt(b).includes('semuanya pilihan ganda'), 'level sulit: effort high, tanpa esai');
 ok((await soalBacaan({ teks: 'terlalu pendek' })).status === 400, 'bacaan terlalu pendek ditolak');
-ok((await soalBacaan({ n: 7 })).status === 400 && (await soalBacaan({ n: 5, esai: 5 })).status === 400, 'jumlah soal/esai tidak sah ditolak');
+ok((await soalBacaan({ n: 11 })).status === 400 && (await soalBacaan({ n: 0, esai: 0 })).status === 400 && (await soalBacaan({ n: 5, esai: 6 })).status === 400, 'jumlah soal/esai tidak sah ditolak (maks 10 per bagian, esai ≤ jumlah)');
+r = await soalBacaan({ n: 7, esai: 0 });
+ok(r.status === 200 && r.body.soal.length === 7, 'jumlah bebas: 7 soal');
+r = await soalBacaan({ n: 5, esai: 5 });
+b = terakhir();
+ok(r.status === 200 && r.body.soal.every((q) => q.jenis === 'esai') && prompt(b).includes('semuanya soal esai'), 'semua esai boleh');
+r = await soalBacaan({ n: 10, esai: 2, bagian: { ke: 2, dari: 4 } });
+b = terakhir();
+ok(r.status === 200 && prompt(b).includes('Ini kelompok ke-2') && prompt(b).includes('4 kelompok'), 'bagian ke-2 dari 4: AI diminta memusatkan pada bagian bacaan itu');
+ok((await soalBacaan({ bagian: { ke: 5, dari: 4 } })).status === 400, 'bagian di luar jumlah ditolak');
 r = await soalBacaan({ teks: BACAAN + ' rusak' });
 ok(r.status === 502, 'balasan rusak: gagal dengan pesan');
 

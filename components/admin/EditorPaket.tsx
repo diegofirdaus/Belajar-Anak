@@ -17,7 +17,7 @@ import { PotongGambar } from "./PotongGambar";
 import { JENJANG_INFO, MAPEL, jenjangOf, kelasInJenjang, kelasShort, type Jenjang } from "@/lib/kelas";
 import {
   BACAAN_MIN,
-  ESAI_BACAAN_MAKS,
+  bagiSoalBacaan,
   SOAL_PER_PAKET_MAKS,
   STIMULUS_MAKS,
   FOTO_MAKS,
@@ -62,6 +62,9 @@ type SoalEditor = SoalPilihan & {
 };
 
 const keSoal = ({ kotakUsulan: _k, gambarBaru: _g, potongTerbuka: _p, tandaFoto: _t, ...q }: SoalEditor): SoalPilihan => q;
+/** Isian jumlah soal → bilangan bulat 0..SOAL_PER_PAKET_MAKS+ (kosong/tidak sah = 0). */
+const angkaBacaan = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
+
 const denganTanda = (q: SoalPilihan, t: number | null | undefined): SoalEditor => (q.jenis ? q : { ...q, tandaFoto: t ?? -1 });
 const adaGambar = (q: SoalEditor) => Boolean(q.gambarBaru || q.gambarId);
 /** Peringatan untuk soal yang terbaca AI tetapi tidak bisa dimasukkan (tidak lolos pemeriksaan). */
@@ -121,9 +124,11 @@ export function EditorPaket({
   const [acakPilihan, setAcakPilihan] = useState(paket?.acakPilihan ?? true);
   /** Mode "Buat soal dari bacaan": teks = bacaan, AI membuat soal; bacaan tampil ke anak. */
   const [dariBacaan, setDariBacaan] = useState(paket?.dariBacaan ?? false);
-  const [jumlahBacaan, setJumlahBacaan] = useState<"5" | "10" | "15">("10");
+  // Jumlah soal dari bacaan: bebas (pilihan ganda + esai, total maks SOAL_PER_PAKET_MAKS), disimpan sebagai teks isian.
+  const [pgBacaan, setPgBacaan] = useState("10");
   const [levelBacaan, setLevelBacaan] = useState<LevelBacaan>("sedang");
-  const [esaiBacaan, setEsaiBacaan] = useState<"0" | "1" | "2" | "3">("0");
+  const [esaiBacaan, setEsaiBacaan] = useState("0");
+  const [progresBacaan, setProgresBacaan] = useState<string | null>(null);
   const [teksBerubah, setTeksBerubah] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [merapikan, setMerapikan] = useState(false);
@@ -238,20 +243,60 @@ export function EditorPaket({
     const bacaan = teks.trim();
     if (bacaan.length < BACAAN_MIN) return setGalat("Bacaannya terlalu pendek untuk dibuatkan soal. Tambahkan minimal beberapa kalimat, atau foto/upload bacaannya.");
     if (!pakaiAi) return setGalat("Membuat soal dari bacaan butuh AI, dan AI sedang tidak tersedia.");
+    const pg = angkaBacaan(pgBacaan);
+    const esai = angkaBacaan(esaiBacaan);
+    if (pg + esai < 1) return setGalat("Isi jumlah soal pilihan ganda atau esai (minimal 1).");
+    if (pg + esai > SOAL_PER_PAKET_MAKS) return setGalat(`Jumlah soal paling banyak ${SOAL_PER_PAKET_MAKS} per paket (sekarang ${pg + esai}). Kurangi jumlahnya, atau buat paket kedua.`);
     setGalat(null);
     setMerapikan(true);
+    // Soal banyak dibuat per bagian (maks BACAAN_PER_BAGIAN soal), 3 bagian sekaligus, supaya cepat dan tidak habis waktu.
+    const bagian = bagiSoalBacaan(pg, esai);
+    const hasilBagian: (SoalPilihan[] | null)[] = bagian.map(() => null);
+    let galatPertama: unknown = null;
+    let selesai = 0;
+    if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (0/${bagian.length} bagian)`);
     try {
-      const hasil = await api.soalBacaan(sesi, {
-        kelas,
-        mapel: mapelAktif,
-        teks: bacaan,
-        n: Number(jumlahBacaan) as 5 | 10 | 15,
-        level: levelBacaan,
-        esai: Math.min(Number(esaiBacaan), Number(jumlahBacaan) - 1),
+      let berikut = 0;
+      const pekerja = async () => {
+        while (berikut < bagian.length) {
+          const k = berikut++;
+          try {
+            hasilBagian[k] = await api.soalBacaan(sesi, {
+              kelas,
+              mapel: mapelAktif,
+              teks: bacaan,
+              n: bagian[k].pg + bagian[k].esai,
+              level: levelBacaan,
+              esai: bagian[k].esai,
+              ...(bagian.length > 1 ? { bagian: { ke: k + 1, dari: bagian.length } } : {}),
+            });
+          } catch (e) {
+            galatPertama ??= e;
+          }
+          selesai++;
+          if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (${selesai}/${bagian.length} bagian)`);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, bagian.length) }, pekerja));
+      // Pilihan ganda dulu, lalu esai; soal kembar (teks sama) dibuang.
+      const semua = hasilBagian.flatMap((h) => h ?? []);
+      const dilihat = new Set<string>();
+      const unik = [...semua.filter((q) => !q.esai), ...semua.filter((q) => q.esai)].filter((q) => {
+        const kunci = q.q.toLowerCase().replace(/\s+/g, " ").trim();
+        if (dilihat.has(kunci)) return false;
+        dilihat.add(kunci);
+        return true;
       });
-      setSoal(hasil);
+      if (!unik.length) throw galatPertama ?? new ApiFailure("kurang_lengkap", "kurang_lengkap");
+      setSoal(unik);
       setTeksBerubah(false);
-      toast(`${hasil.length} soal dibuat dari bacaan. Cek dulu sebelum disimpan.`);
+      const gagal = hasilBagian.filter((h) => !h).length;
+      const kurang = pg + esai - unik.length;
+      toast(`${unik.length} soal dibuat dari bacaan. Cek dulu sebelum disimpan.`);
+      if (gagal || kurang > 0)
+        setGalat(
+          `${unik.length} dari ${pg + esai} soal berhasil dibuat${gagal ? ` (${gagal} bagian gagal${galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis" ? " karena jatah AI hari ini habis" : ""})` : ""}. Soal yang sudah ada bisa disimpan; untuk menambah, buat paket kedua.`,
+        );
       tampilkanCek();
     } catch (e) {
       const code = e instanceof ApiFailure ? e.code : "";
@@ -265,6 +310,7 @@ export function EditorPaket({
       else setGalat(`Soal belum berhasil dibuat (kode: ${e instanceof ApiFailure && e.message !== e.code ? e.message : e instanceof ApiFailure ? e.code : "jaringan"}). Tekan "Buat soal dari bacaan" sekali lagi.`);
     } finally {
       setMerapikan(false);
+      setProgresBacaan(null);
     }
   }
 
@@ -734,16 +780,42 @@ export function EditorPaket({
         </div>
         {dariBacaan && (
           <>
-            <Segment
-              label="Jumlah soal"
-              options={[
-                { value: "5", label: "5 soal" },
-                { value: "10", label: "10 soal" },
-                { value: "15", label: "15 soal" },
-              ]}
-              value={jumlahBacaan}
-              onChange={setJumlahBacaan}
-            />
+            <div className="jumlah-bacaan">
+              <div className="field">
+                <label htmlFor={`${id}-pg`}>Soal pilihan ganda</label>
+                <input
+                  id={`${id}-pg`}
+                  className="input num"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={SOAL_PER_PAKET_MAKS}
+                  value={pgBacaan}
+                  onChange={(e) => setPgBacaan(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`${id}-esai`}>Soal esai</label>
+                <input
+                  id={`${id}-esai`}
+                  className="input num"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={SOAL_PER_PAKET_MAKS}
+                  value={esaiBacaan}
+                  aria-describedby={`${id}-jumlah-catatan`}
+                  onChange={(e) => setEsaiBacaan(e.target.value)}
+                />
+              </div>
+            </div>
+            <p id={`${id}-jumlah-catatan`} className="pv-note">
+              Total {angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan)} soal (maksimal {SOAL_PER_PAKET_MAKS}). Esai = anak mengetik jawaban.
+              {angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan) > 20 && teks.trim().length < 2000
+                ? " Bacaannya pendek untuk soal sebanyak ini, jadi sebagian soal bisa mirip-mirip."
+                : ""}
+              {angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan) > 30 ? " Soal sebanyak ini butuh 1–3 menit untuk dibuat." : ""}
+            </p>
             <Segment
               label="Tingkat soal"
               options={[
@@ -754,16 +826,6 @@ export function EditorPaket({
               value={levelBacaan}
               onChange={setLevelBacaan}
             />
-            <div className="field">
-              <label htmlFor={`${id}-esai`}>Soal esai di antaranya</label>
-              <select id={`${id}-esai`} value={esaiBacaan} onChange={(e) => setEsaiBacaan(e.target.value as typeof esaiBacaan)}>
-                {Array.from({ length: ESAI_BACAAN_MAKS + 1 }, (_, k) => (
-                  <option key={k} value={String(k)}>
-                    {k === 0 ? "Tidak ada (semua pilihan ganda)" : `${k} soal esai (anak mengetik jawaban)`}
-                  </option>
-                ))}
-              </select>
-            </div>
           </>
         )}
         {galat && (
@@ -773,7 +835,7 @@ export function EditorPaket({
         )}
         {dariBacaan ? (
           <button className="btn" type="button" onClick={buatDariBacaan} disabled={merapikan || membaca !== null}>
-            {merapikan ? "Membuat soal dari bacaan…" : soal.length ? "Buat ulang soal dari bacaan" : "Buat soal dari bacaan"}
+            {merapikan ? (progresBacaan ?? "Membuat soal dari bacaan…") : soal.length ? "Buat ulang soal dari bacaan" : "Buat soal dari bacaan"}
           </button>
         ) : (
           <button className="btn" type="button" onClick={() => rapikan()} disabled={merapikan || membaca !== null}>

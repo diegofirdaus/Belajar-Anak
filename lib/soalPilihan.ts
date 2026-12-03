@@ -173,8 +173,25 @@ export const rapikanSchema = z
 
 /** Soal dari bacaan (fitur "Buat soal dari bacaan"): jumlah soal dan soal esai yang bisa dipilih orang tua. */
 export const JUMLAH_SOAL_BACAAN = [5, 10, 15] as const;
-export const ESAI_BACAAN_MAKS = 3;
+/** Soal dari bacaan dibuat bertahap: satu permintaan AI paling banyak sekian soal. */
+export const BACAAN_PER_BAGIAN = 10;
 export const BACAAN_MIN = 80;
+
+/**
+ * Bagi pilihan ganda & esai ke beberapa bagian (maks BACAAN_PER_BAGIAN soal per bagian).
+ * Sisa pilihan ganda ke bagian awal, sisa esai ke bagian akhir, supaya tiap bagian tidak melebihi batas.
+ */
+export function bagiSoalBacaan(pg: number, esai: number): { pg: number; esai: number }[] {
+  let m = Math.max(1, Math.ceil((pg + esai) / BACAAN_PER_BAGIAN));
+  for (;;) {
+    const bagi = Array.from({ length: m }, (_, k) => ({
+      pg: Math.floor(pg / m) + (k < pg % m ? 1 : 0),
+      esai: Math.floor(esai / m) + (k >= m - (esai % m) ? 1 : 0),
+    }));
+    if (bagi.every((b) => b.pg + b.esai <= BACAAN_PER_BAGIAN)) return bagi.filter((b) => b.pg + b.esai > 0);
+    m++;
+  }
+}
 
 export const soalBacaanSchema = z
   .object({
@@ -189,12 +206,15 @@ export const soalBacaanSchema = z
           .min(BACAAN_MIN, "Bacaannya terlalu pendek untuk dibuatkan soal. Tambahkan minimal beberapa kalimat.")
           .max(TEKS_ADMIN_MAKS, "Bacaan terlalu panjang (maksimal 20.000 karakter)."),
       ),
-    n: z.union([z.literal(5), z.literal(10), z.literal(15)]),
+    /** Jumlah soal satu bagian (orang tua bebas memilih total; editor membaginya per bagian). */
+    n: z.number().int().min(1).max(BACAAN_PER_BAGIAN),
     level: z.enum(["mudah", "sedang", "sulit"]),
-    esai: z.number().int().min(0).max(ESAI_BACAAN_MAKS),
+    esai: z.number().int().min(0).max(BACAAN_PER_BAGIAN),
+    /** Bagian ke berapa dari berapa (soal banyak): AI memusatkan soal pada bagian bacaan itu supaya tidak berulang. */
+    bagian: z.object({ ke: z.number().int().min(1), dari: z.number().int().min(1).max(20) }).strict().refine((b) => b.ke <= b.dari).optional(),
   })
   .strict()
-  .refine((p) => p.esai < p.n, "Jumlah soal esai harus lebih sedikit dari jumlah soal.");
+  .refine((p) => p.esai <= p.n, "Jumlah soal esai lebih banyak dari jumlah soal.");
 
 export const pinSchema = z.object({ pin: z.string().regex(/^\d{4}$/, "PIN harus 4 angka.") }).strict();
 

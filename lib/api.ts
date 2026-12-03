@@ -124,7 +124,7 @@ export const api = {
     call<{ teks: string; soal: SoalPilihan[]; kotak: (Kotak | null)[]; tanda?: (number | null)[]; dilewati?: string[] }>("/api/admin/baca-foto", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   salinBacaan: (sesi: string, b: { kelas: number; mapel: string; gambar?: { media_type: "image/jpeg"; data: string }[]; pdf?: { data: string } }) =>
     call<{ teks: string }>("/api/admin/salin-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }).then((r) => r.teks),
-  soalBacaan: (sesi: string, b: { kelas: number; mapel: string; teks: string; n: 5 | 10 | 15; level: "mudah" | "sedang" | "sulit"; esai: number }) =>
+  soalBacaan: (sesi: string, b: { kelas: number; mapel: string; teks: string; n: number; level: "mudah" | "sedang" | "sulit"; esai: number; bagian?: { ke: number; dari: number } }) =>
     call<{ soal: SoalPilihan[] }>("/api/admin/soal-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }).then((r) => r.soal),
   rapikan: (sesi: string, b: { kelas: number; mapel: string; teks: string }) =>
     call<{ soal: SoalPilihan[]; dilewati?: string[] }>("/api/admin/rapikan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
