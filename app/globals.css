@@ -873,3 +873,5 @@ textarea.teks-bacaan { min-height: 220px; }
 .stimulus-ubah { margin-top: 6px; }
 .stimulus-ubah summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; }
 .stimulus-ubah textarea { width: 100%; margin-top: 6px; }
+.jumlah-bacaan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.jumlah-bacaan .input { font-size: 1.1rem; }

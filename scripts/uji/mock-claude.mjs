@@ -50,10 +50,12 @@ http.createServer((req, res) => {
     }
     if (prompt.includes('berdasarkan bacaan') && prompt.includes('"keyGuessed"')) {
       if (prompt.split('<<<')[1]?.includes('rusak')) return pesan('ini bukan JSON {');
-      const nEsai = Number(/dan (\d+) soal esai/.exec(prompt)?.[1] ?? 0);
+      const nEsai = prompt.includes('semuanya soal esai') ? n : Number(/dan (\d+) soal esai/.exec(prompt)?.[1] ?? 0);
+      const kel = /Ini kelompok ke-(\d+)/.exec(prompt)?.[1];
+      const tag = kel ? `k${kel}-` : '';
       return pesan(JSON.stringify({ soal: Array.from({ length: n }, (_, i) => i < n - nEsai
-        ? { jenis: 'pilihan', q: `Menurut bacaan, soal ${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
-        : { jenis: 'esai', q: `Jelaskan isi bacaan ${i + 1}!`, options: [], answer: 0, explain: 'Ringkas isinya.', keyGuessed: true, optionsAdded: false, contohJawaban: 'Tumbuhan membuat makanan sendiri.', poinWajib: ['Tumbuhan membuat makanan sendiri'], poinPelengkap: [] }) }));
+        ? { jenis: 'pilihan', q: `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
+        : { jenis: 'esai', q: `Jelaskan isi bacaan ${tag}${i + 1}!`, options: [], answer: 0, explain: 'Ringkas isinya.', keyGuessed: true, optionsAdded: false, contohJawaban: 'Tumbuhan membuat makanan sendiri.', poinWajib: ['Tumbuhan membuat makanan sendiri'], poinPelengkap: [] }) }));
     }
     if (prompt.includes('batasapi')) return kirim(400, { type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.' } });
     if (prompt.includes('lambat')) return setTimeout(() => pesan(JSON.stringify({ soal: Array.from({ length: n }, (_, i) => soal(i)) })), 4000);

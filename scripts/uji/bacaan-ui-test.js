@@ -45,10 +45,22 @@ const BASMALAH = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَ�
   await p.locator('.toast', { hasText: 'Bacaan dari PDF sudah masuk' }).waitFor();
   ok((await p.getByLabel('Bacaan atau materi').inputValue()).startsWith('Fotosintesis'), 'PDF disalin ke kolom bacaan (belum membuat soal)');
   ok((await p.locator('.pv-q').count()) === 0, 'belum ada soal sebelum tombol ditekan');
-  await p.locator('.seg label', { hasText: /^5 soal$/ }).click();
-  await p.getByLabel('Soal esai di antaranya').selectOption('1');
+  // Jumlah bebas: 25 pilihan ganda + 10 esai → dibuat per bagian (maks 10 soal), esai di akhir.
+  await p.getByLabel('Soal pilihan ganda').fill('25');
+  await p.getByLabel('Soal esai').fill('10');
+  ok((await p.locator('.pv-note', { hasText: 'Total 35 soal' }).count()) === 1, 'total soal dihitung (35)');
+  { const y = (await p.locator('.jumlah-bacaan').boundingBox()).y; await p.screenshot({ path: `${out}/bacaan-jumlah.png`, clip: { x: 0, y: Math.max(0, y - 40), width: 390, height: 460 } }); }
   await p.getByRole('button', { name: 'Buat soal dari bacaan' }).click();
-  await p.getByRole('heading', { name: 'Cek dulu sebelum simpan' }).waitFor();
+  await p.locator('.toast', { hasText: '35 soal dibuat dari bacaan' }).waitFor();
+  const jenis = await p.locator('.pv-q').evaluateAll((li) => li.map((x) => (x.querySelector('.tag-esai') ? 'E' : 'P')).join(''));
+  ok(jenis === 'P'.repeat(25) + 'E'.repeat(10), '35 soal: 25 pilihan ganda lalu 10 esai', jenis);
+  await p.getByLabel('Soal pilihan ganda').fill('101');
+  await p.getByRole('button', { name: 'Buat ulang soal dari bacaan' }).click();
+  ok((await p.locator('.form-msg').innerText()).includes('paling banyak 100'), 'lebih dari 100 soal ditolak di form');
+  await p.getByLabel('Soal pilihan ganda').fill('4');
+  await p.getByLabel('Soal esai').fill('1');
+  await p.getByRole('button', { name: 'Buat ulang soal dari bacaan' }).click();
+  await p.locator('.toast', { hasText: /^5 soal dibuat dari bacaan/ }).waitFor();
   ok((await p.locator('.pv-q').count()) === 5 && (await p.locator('.tag-esai').count()) === 1, 'cek dulu: 5 soal, 1 esai');
   ok(await p.getByText('Soal dibuat AI dari bacaan.', { exact: false }).isVisible(), 'catatan: soal dibuat AI dari bacaan');
   ok(await p.getByRole('button', { name: 'Buat ulang soal dari bacaan' }).isVisible(), 'tombol berubah: Buat ulang');
