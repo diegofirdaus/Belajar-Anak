@@ -185,6 +185,13 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## Halaman materi bertabel & bergambar bisa jadi bacaan — di `pengembangan`, BELUM dicoba pemilik
+
+Masukan (4 Des 2026, buku Seni Rupa SD 5 "Jenis-Jenis Simpul/Ikatan": tabel Nama | Kegunaan | Gambar, dengan coretan pensil): "tulisannya tidak terbaca terus".
+- Mode "Soal sudah ada" + foto/PDF tanpa soal (halaman materi): pesan menyarankan, dan tombol **"Buat soal dari bacaan ini"** memindahkan ke mode bacaan lalu menyalin bacaan dari file yang sama (tanpa unggah ulang).
+- Prompt salin bacaan: materi bertabel disalin lengkap sebagai tabel; sel gambar diisi uraian singkat "[gambar: …]"; coretan/garis bawah/nomor tulisan tangan diabaikan; teks kosong hanya bila benar-benar tidak ada tulisan materi.
+- Uji: `tawar-bacaan-ui-test.js`, `api17-test.mjs`.
+
 ## Jumlah soal dari bacaan bebas — SELESAI, dirilis lewat PR ke main atas permintaan pemilik
 
 Masukan ibu (3 Des 2026): jumlah soal "Buat dari bacaan" jangan hanya 5/10/15 dan esai jangan hanya 0–3.

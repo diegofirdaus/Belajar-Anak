@@ -29,6 +29,7 @@ let b = terakhir();
 ok(r.status === 200 && r.body.teks.includes('Fotosintesis') && r.body.teks.includes('(pdf)'), 'salin bacaan dari PDF', r.body);
 ok(b.model === 'claude-sonnet-5-5' && b.messages[0].content[0].type === 'document' && prompt(b).includes('Huruf Arab') && prompt(b).includes('jangan ikut disalin'), 'salin PDF: blok dokumen, aturan huruf Arab, tanpa soal latihan');
 r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', gambar: [fotoBesar, fotoBesar] }, sesi);
+ok(prompt(terakhir()).includes('Materi berbentuk TABEL') && prompt(terakhir()).includes('[gambar:') && prompt(terakhir()).includes('Abaikan coretan'), 'salin bacaan: tabel bergambar disalin, coretan diabaikan');
 ok(r.status === 200 && r.body.teks.includes('(2 foto)') && prompt(terakhir()).includes('2 foto di atas'), 'salin bacaan dari 2 foto');
 r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', gambar: [{ media_type: 'image/jpeg', data: Buffer.alloc(200, 1).toString('base64') }] }, sesi);
 ok(r.status === 502 && r.body.error === 'kurang_lengkap', 'foto tanpa bacaan: kurang_lengkap', r.body);

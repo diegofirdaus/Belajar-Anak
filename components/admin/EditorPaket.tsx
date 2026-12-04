@@ -129,6 +129,9 @@ export function EditorPaket({
   const [levelBacaan, setLevelBacaan] = useState<LevelBacaan>("sedang");
   const [esaiBacaan, setEsaiBacaan] = useState("0");
   const [progresBacaan, setProgresBacaan] = useState<string | null>(null);
+  /** File yang tidak berisi soal (mis. halaman materi) di mode "Soal sudah ada": tawarkan dibuat soal dari bacaan. */
+  const [tawarBacaan, setTawarBacaan] = useState<File[] | null>(null);
+  const fileTerakhir = useRef<File[]>([]);
   const [teksBerubah, setTeksBerubah] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [merapikan, setMerapikan] = useState(false);
@@ -164,7 +167,22 @@ export function EditorPaket({
   async function unggah(daftar: FileList | null) {
     if (!daftar?.length) return;
     const semua = [...daftar];
+    setTawarBacaan(null);
+    fileTerakhir.current = semua;
     if (dariBacaan) return unggahBacaan(semua);
+    return bacaSoalDariFile(semua);
+  }
+
+  /** Pindah ke mode bacaan dan salin bacaan dari file yang tadi tidak berisi soal. */
+  function pakaiSebagaiBacaan() {
+    const f = tawarBacaan;
+    if (!f) return;
+    setTawarBacaan(null);
+    setDariBacaan(true);
+    void unggahBacaan(f);
+  }
+
+  async function bacaSoalDariFile(semua: File[]) {
     const dokumen = semua.find((f) => ["pdf", "docx", "doc"].includes(jenisFile(f)));
     if (dokumen) {
       const lain = semua.length - 1;
@@ -338,8 +356,13 @@ export function EditorPaket({
     if (code === "ai_belum_siap") {
       setPakaiAi(false);
       setGalat(`Membaca ${sumber} butuh AI, dan AI sedang tidak tersedia. Ketik soalnya, atau unggah file Word (.docx).`);
-    } else if (code === "kurang_lengkap")
-      setGalat(sumber === "foto" ? "Tidak ada soal yang terbaca dari foto. Coba foto lebih dekat dan terang, satu halaman per foto." : "Tidak ada soal yang terbaca dari PDF itu.");
+    } else if (code === "kurang_lengkap") {
+      // Sering terjadi karena halaman berisi materi/bacaan, bukan soal: tawarkan membuat soal dari bacaan itu.
+      setTawarBacaan(fileTerakhir.current.length ? fileTerakhir.current : null);
+      setGalat(
+        `Tidak ada soal yang terbaca dari ${sumber === "foto" ? "foto" : "PDF"} itu. Kalau isinya materi atau bacaan (bukan soal), tekan "Buat soal dari bacaan ini".`,
+      );
+    }
     else if (code === "ditolak") setGalat(`${sumber === "foto" ? "Foto" : "PDF"} itu tidak bisa diproses. Coba halaman soal yang lain.`);
     else if (code === "terlalu_lama" || code === "terlalu_panjang")
       setGalat(
@@ -832,6 +855,11 @@ export function EditorPaket({
           <p className="form-msg" role="alert">
             {galat}
           </p>
+        )}
+        {tawarBacaan && !dariBacaan && (
+          <button className="btn ghost" type="button" onClick={pakaiSebagaiBacaan} disabled={membaca !== null}>
+            Buat soal dari bacaan ini
+          </button>
         )}
         {dariBacaan ? (
           <button className="btn" type="button" onClick={buatDariBacaan} disabled={merapikan || membaca !== null}>
