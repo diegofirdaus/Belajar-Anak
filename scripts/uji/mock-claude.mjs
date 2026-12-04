@@ -46,15 +46,27 @@ http.createServer((req, res) => {
     if (prompt.includes('salin seluruh tulisan bacaan')) {
       if (prompt.includes('Islamic Studies')) return pesan(JSON.stringify({ teks: 'Before eating we say: بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\n\nWudu is washing before prayer.' }));
       if (foto.length && foto[0].source.data.length < 1000) return pesan(JSON.stringify({ teks: '' }));
-      return pesan(JSON.stringify({ teks: `Fotosintesis\n\nTumbuhan hijau membuat makanannya sendiri melalui fotosintesis. Proses ini memerlukan cahaya matahari, air, dan karbon dioksida.\n\nHasil fotosintesis adalah gula dan oksigen. Oksigen dilepaskan ke udara. (${prompt.includes('Dokumen PDF') ? 'pdf' : foto.length + ' foto'})` }));
+      // Seni Budaya: halaman tabel simpul bergambar → teks + daftar gambar materi (gambar ke-3 di luar halaman → dibuang).
+      if (prompt.includes('Seni Budaya')) return pesan(JSON.stringify({
+        teks: 'Simpul dan Ikatan\n\n| Nama | Kegunaan | Gambar |\n| --- | --- | --- |\n| Simpul hidup | Mengikat timba | [gambar: tali melingkar] |\n| Ikatan palang | Menyambung dua tongkat | [gambar: dua tongkat bersilang] |',
+        gambar: [
+          { label: 'Simpul hidup', foto: 1, x1: 100, y1: 200, x2: 400, y2: 500 },
+          { label: 'Ikatan palang', foto: 1, x1: 500, y1: 200, x2: 900, y2: 500 },
+          { label: 'Rusak', foto: 9, x1: 0, y1: 0, x2: 10, y2: 10 },
+        ],
+      }));
+      return pesan(JSON.stringify({ gambar: [], teks: `Fotosintesis\n\nTumbuhan hijau membuat makanannya sendiri melalui fotosintesis. Proses ini memerlukan cahaya matahari, air, dan karbon dioksida.\n\nHasil fotosintesis adalah gula dan oksigen. Oksigen dilepaskan ke udara. (${prompt.includes('Dokumen PDF') ? 'pdf' : foto.length + ' foto'})` }));
     }
     if (prompt.includes('berdasarkan bacaan') && prompt.includes('"keyGuessed"')) {
       if (prompt.split('<<<')[1]?.includes('rusak')) return pesan('ini bukan JSON {');
       const nEsai = prompt.includes('semuanya soal esai') ? n : Number(/dan (\d+) soal esai/.exec(prompt)?.[1] ?? 0);
       const kel = /Ini kelompok ke-(\d+)/.exec(prompt)?.[1];
       const tag = kel ? `k${kel}-` : '';
+      // Ada daftar gambar materi → dua soal pertama bergambar (gambarRef 1 dan 2), satu lagi nomor tak dikenal (99 → 0).
+      const adaGambar = prompt.includes('Gambar materi yang tersedia');
+      const ref = (i) => (adaGambar ? ([1, 2, 99][i] ?? 0) : 0);
       return pesan(JSON.stringify({ soal: Array.from({ length: n }, (_, i) => i < n - nEsai
-        ? { jenis: 'pilihan', q: `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
+        ? { gambarRef: ref(i), jenis: 'pilihan', q: ref(i) ? `Perhatikan gambar! Nama simpul ${tag}${i + 1} adalah ....` : `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
         : { jenis: 'esai', q: `Jelaskan isi bacaan ${tag}${i + 1}!`, options: [], answer: 0, explain: 'Ringkas isinya.', keyGuessed: true, optionsAdded: false, contohJawaban: 'Tumbuhan membuat makanan sendiri.', poinWajib: ['Tumbuhan membuat makanan sendiri'], poinPelengkap: [] }) }));
     }
     if (prompt.includes('batasapi')) return kirim(400, { type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.' } });

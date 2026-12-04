@@ -2,8 +2,8 @@ import { MAPEL, jenjangOf } from "@/lib/kelas";
 import { soalBacaanSchema } from "@/lib/soalPilihan";
 import { requireAdmin } from "@/lib/server/admin";
 import { EFFORT_SULIT, MODEL_SOAL, aiTersedia, mintaJson } from "@/lib/server/ai/claude";
-import { SKEMA_RAPIKAN, promptSoalBacaan } from "@/lib/server/ai/prompt";
-import { saringRapikan } from "@/lib/server/ai/validasi";
+import { SKEMA_SOAL_BACAAN, promptSoalBacaan } from "@/lib/server/ai/prompt";
+import { saringRapikanDenganIndeks } from "@/lib/server/ai/validasi";
 import { requireFamily } from "@/lib/server/auth";
 import { ApiError, handle, json } from "@/lib/server/http";
 import { ambilJatahRapikan, catatAi, kembalikanJatahRapikan } from "@/lib/server/pemakaian";
@@ -31,16 +31,25 @@ export function POST(req: Request) {
         model: MODEL_SOAL(),
         effort: p.level === "sulit" ? EFFORT_SULIT() : undefined,
         prompt: promptSoalBacaan({ ...p, untuk: "orang tua" }),
-        skema: SKEMA_RAPIKAN,
+        skema: SKEMA_SOAL_BACAAN,
         waktuMaks: 110_000,
       });
       // Semua soal dibuat AI: editor sudah memberi catatan umum, jadi tanda per soal dimatikan.
-      const soal = saringRapikan((hasil.data as { soal?: unknown } | null)?.soal)
-        .slice(0, p.n)
-        .map((q) => ({ ...q, keyGuessed: false, optionsAdded: false, perluGambar: undefined }));
+      // Soal bergambar: "gambarRef" (1..) menunjuk gambar materi; dicocokkan lewat urutan item AI yang lolos saringan.
+      const mentah = (hasil.data as { soal?: unknown } | null)?.soal;
+      const daftar = Array.isArray(mentah) ? mentah : [];
+      const lolos = saringRapikanDenganIndeks(daftar);
+      const jumlahGambar = p.gambar?.length ?? 0;
+      const hasilSoal = lolos.slice(0, p.n).map(({ soal: q, indeks }) => {
+        const ref = (daftar[indeks] as { gambarRef?: unknown })?.gambarRef;
+        const gambarRef = Number.isInteger(ref) && (ref as number) >= 1 && (ref as number) <= jumlahGambar ? (ref as number) : 0;
+        return { q: { ...q, keyGuessed: false, optionsAdded: false, perluGambar: gambarRef ? true : undefined }, gambarRef };
+      });
+      const soal = hasilSoal.map((x) => x.q);
+      const gambarRef = hasilSoal.map((x) => x.gambarRef);
       await catatAi(familyId, { jenis: "soal_bacaan", model: hasil.model, hasil: soal.length ? "ok" : "kurang_lengkap", pemakaian: hasil.pemakaian });
       if (soal.length < Math.min(3, p.n)) throw new ApiError("kurang_lengkap");
-      return json({ soal });
+      return json({ soal, gambarRef });
     } catch (e) {
       await kembalikanJatahRapikan(familyId, tanggal);
       if (e instanceof ApiError && e.ai) {

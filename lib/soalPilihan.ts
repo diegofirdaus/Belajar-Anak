@@ -173,6 +173,10 @@ export const rapikanSchema = z
 
 /** Soal dari bacaan (fitur "Buat soal dari bacaan"): jumlah soal dan soal esai yang bisa dipilih orang tua. */
 export const JUMLAH_SOAL_BACAAN = [5, 10, 15] as const;
+/** Gambar materi di foto/PDF bacaan yang bisa dipakai untuk soal bergambar. */
+export const GAMBAR_BACAAN_MAKS = 40;
+export const GAMBAR_LABEL_MAKS = 120;
+
 /** Soal dari bacaan dibuat bertahap: satu permintaan AI paling banyak sekian soal. */
 export const BACAAN_PER_BAGIAN = 10;
 export const BACAAN_MIN = 80;
@@ -212,6 +216,8 @@ export const soalBacaanSchema = z
     esai: z.number().int().min(0).max(BACAAN_PER_BAGIAN),
     /** Bagian ke berapa dari berapa (soal banyak): AI memusatkan soal pada bagian bacaan itu supaya tidak berulang. */
     bagian: z.object({ ke: z.number().int().min(1), dari: z.number().int().min(1).max(20) }).strict().refine((b) => b.ke <= b.dari).optional(),
+    /** Label gambar materi dari foto/PDF bacaan (untuk soal bergambar). */
+    gambar: z.array(z.string().trim().min(1).max(GAMBAR_LABEL_MAKS)).max(GAMBAR_BACAAN_MAKS).optional(),
   })
   .strict()
   .refine((p) => p.esai <= p.n, "Jumlah soal esai lebih banyak dari jumlah soal.");

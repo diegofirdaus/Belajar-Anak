@@ -10,7 +10,7 @@ import { api, apiMessage, ApiFailure } from "@/lib/api";
 import { GambarSoal } from "@/components/GambarSoal";
 import { merujukPilihanLain } from "@/lib/acakPilihan";
 import { bacaDocx, keBase64 } from "@/lib/docx";
-import { siapkanFoto } from "@/lib/foto";
+import { potongGambar, siapkanFoto } from "@/lib/foto";
 import { gambarHalamanPdf, jumlahHalamanPdf } from "@/lib/pdfHalaman";
 import { kotakTengah, type Kotak } from "@/lib/gambarSoal";
 import { PotongGambar } from "./PotongGambar";
@@ -27,6 +27,7 @@ import {
   POIN_PELENGKAP_MAKS,
   POIN_WAJIB_MAKS,
   TEKS_ADMIN_MAKS,
+  GAMBAR_BACAAN_MAKS,
   bacaManual,
   judulBawaan,
   tulisTeksSoal,
@@ -132,6 +133,8 @@ export function EditorPaket({
   /** File yang tidak berisi soal (mis. halaman materi) di mode "Soal sudah ada": tawarkan dibuat soal dari bacaan. */
   const [tawarBacaan, setTawarBacaan] = useState<File[] | null>(null);
   const fileTerakhir = useRef<File[]>([]);
+  /** Gambar materi di foto/PDF bacaan (letak di `foto`), untuk soal bergambar. Hanya di memori HP. */
+  const [gambarBacaan, setGambarBacaan] = useState<{ label: string; kotak: Kotak }[]>([]);
   const [teksBerubah, setTeksBerubah] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [merapikan, setMerapikan] = useState(false);
@@ -236,17 +239,43 @@ export function EditorPaket({
     const sumber = dokumen ? "PDF" : `${fotoSaja.length} foto`;
     setGalat(null);
     setMembaca(dokumen ? "Membaca PDF…" : `Membaca ${fotoSaja.length} foto…`);
+    // Bacaan baru (kolom kosong) mengganti daftar gambar lama; kalau ditambahkan, gambar ikut ditambahkan.
+    const baru = !teks.trim();
     try {
-      let isi: string;
+      let hasil: Awaited<ReturnType<typeof api.salinBacaan>>;
+      let gambar: { label: string; kotak: Kotak }[] = [];
       if (dokumen) {
         const data = await keBase64(dokumen);
         if (data.length > PDF_BASE64_MAKS) return setGalat("PDF terlalu besar (maksimal ±3 MB). Simpan ulang hanya halaman bacaannya, atau foto halamannya.");
         if (!data.startsWith("JVBERi")) return setGalat("File itu bukan PDF yang bisa dibaca.");
-        isi = await api.salinBacaan(sesi, { kelas, mapel: mapelAktif, pdf: { data } });
+        hasil = await api.salinBacaan(sesi, { kelas, mapel: mapelAktif, pdf: { data } });
+        // Halaman PDF yang memuat gambar materi digambar di HP supaya gambarnya bisa dipotong.
+        const halaman = [...new Set((hasil.gambar ?? []).map((g) => g.kotak.foto + 1))];
+        if (halaman.length) {
+          setMembaca("Menyiapkan gambar dari PDF…");
+          try {
+            const peta = await gambarHalamanPdf(new Uint8Array(await dokumen.arrayBuffer()), halaman);
+            const urutan = [...peta.keys()];
+            const awal = baru ? 0 : foto.length;
+            setFoto((f) => [...(baru ? [] : f), ...urutan.map((no) => peta.get(no)!)]);
+            gambar = (hasil.gambar ?? []).flatMap((g) => {
+              const posisi = urutan.indexOf(g.kotak.foto + 1);
+              return posisi >= 0 ? [{ label: g.label, kotak: { ...g.kotak, foto: awal + posisi } }] : [];
+            });
+          } catch (e) {
+            console.error("Halaman PDF tidak bisa digambar:", e);
+          }
+        }
       } else {
-        isi = await api.salinBacaan(sesi, { kelas, mapel: mapelAktif, gambar: await siapkanFoto(fotoSaja) });
+        const siap = await siapkanFoto(fotoSaja);
+        hasil = await api.salinBacaan(sesi, { kelas, mapel: mapelAktif, gambar: siap });
+        const awal = baru ? 0 : foto.length;
+        setFoto((f) => [...(baru ? [] : f), ...siap.map((g) => `data:image/jpeg;base64,${g.data}`)]);
+        gambar = (hasil.gambar ?? []).map((g) => ({ label: g.label, kotak: { ...g.kotak, foto: g.kotak.foto + awal } }));
       }
-      tambahBacaan(isi, catatan, sumber);
+      setGambarBacaan((lama) => [...(baru ? [] : lama), ...gambar].slice(0, GAMBAR_BACAAN_MAKS));
+      if (gambar.length) catatan.push(`${gambar.length} gambar materi ditemukan; sebagian soal akan memakai gambar itu.`);
+      tambahBacaan(hasil.teks, catatan, sumber);
     } catch (e) {
       const code = e instanceof ApiFailure ? e.code : "";
       if (code === "kurang_lengkap") setGalat(`Tidak ada bacaan yang terbaca dari ${sumber}. ${dokumen ? "" : "Coba foto lebih dekat dan terang, satu halaman per foto."}`.trim());
@@ -269,7 +298,8 @@ export function EditorPaket({
     setMerapikan(true);
     // Soal banyak dibuat per bagian (maks BACAAN_PER_BAGIAN soal), 3 bagian sekaligus, supaya cepat dan tidak habis waktu.
     const bagian = bagiSoalBacaan(pg, esai);
-    const hasilBagian: (SoalPilihan[] | null)[] = bagian.map(() => null);
+    const hasilBagian: ({ soal: SoalPilihan[]; gambarRef?: number[] } | null)[] = bagian.map(() => null);
+    const labelGambar = gambarBacaan.map((g) => g.label);
     let galatPertama: unknown = null;
     let selesai = 0;
     if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (0/${bagian.length} bagian)`);
@@ -287,6 +317,7 @@ export function EditorPaket({
               level: levelBacaan,
               esai: bagian[k].esai,
               ...(bagian.length > 1 ? { bagian: { ke: k + 1, dari: bagian.length } } : {}),
+              ...(labelGambar.length ? { gambar: labelGambar } : {}),
             });
           } catch (e) {
             galatPertama ??= e;
@@ -297,15 +328,29 @@ export function EditorPaket({
       };
       await Promise.all(Array.from({ length: Math.min(3, bagian.length) }, pekerja));
       // Pilihan ganda dulu, lalu esai; soal kembar (teks sama) dibuang.
-      const semua = hasilBagian.flatMap((h) => h ?? []);
+      const semua = hasilBagian.flatMap((h) => (h ? h.soal.map((q, i) => ({ q, ref: h.gambarRef?.[i] ?? 0 })) : []));
       const dilihat = new Set<string>();
-      const unik = [...semua.filter((q) => !q.esai), ...semua.filter((q) => q.esai)].filter((q) => {
+      const terpilih = [...semua.filter((x) => !x.q.esai), ...semua.filter((x) => x.q.esai)].filter(({ q }) => {
         const kunci = q.q.toLowerCase().replace(/\s+/g, " ").trim();
         if (dilihat.has(kunci)) return false;
         dilihat.add(kunci);
         return true;
       });
-      if (!unik.length) throw galatPertama ?? new ApiFailure("kurang_lengkap", "kurang_lengkap");
+      if (!terpilih.length) throw galatPertama ?? new ApiFailure("kurang_lengkap", "kurang_lengkap");
+      // Soal bergambar: gambar materi dipotong otomatis dari foto/PDF yang masih ada di HP.
+      // Kalau gagal dipotong, kotak pemotong dibuka supaya bisa diatur sendiri.
+      const unik: SoalEditor[] = await Promise.all(
+        terpilih.map(async ({ q, ref }) => {
+          const g = ref > 0 ? gambarBacaan[ref - 1] : undefined;
+          const url = g ? foto[g.kotak.foto] : undefined;
+          if (!g || !url) return { ...q, perluGambar: undefined };
+          try {
+            return { ...q, perluGambar: true, kotakUsulan: g.kotak, gambarBaru: await potongGambar(url, g.kotak) };
+          } catch {
+            return { ...q, perluGambar: true, kotakUsulan: g.kotak, potongTerbuka: true };
+          }
+        }),
+      );
       setSoal(unik);
       setTeksBerubah(false);
       const gagal = hasilBagian.filter((h) => !h).length;
@@ -761,6 +806,8 @@ export function EditorPaket({
             onChange={(e) => {
               setTeks(e.target.value);
               setTeksBerubah(true);
+              // Bacaan dikosongkan = mulai bacaan baru; gambar materi lama tidak dipakai lagi.
+              if (!e.target.value.trim()) setGambarBacaan([]);
             }}
           />
           <span className="pv-note">
