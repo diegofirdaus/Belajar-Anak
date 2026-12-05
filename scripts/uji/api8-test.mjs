@@ -58,6 +58,11 @@ if (MODE === 'reset-lama') {
   await post('/api/admin/soal-pilihan', A.token, { title: 'Bahasa', kelas: 5, subject: 'Bahasa Indonesia', sourceText: '', questions: [soal()] }, sesi);
   r = await call('/api/admin/soal-pilihan', A.token, {}, sesi);
   ok(r.body.paket.map((p) => `${p.kelas}/${p.subject}`).join(',') === '3/IPAS,5/Bahasa Indonesia,5/Matematika', 'urut kelas lalu mapel', r.body.paket.map((p) => `${p.kelas}/${p.subject}`));
+  r = await call('/api/admin/soal-pilihan?ringkas=1', A.token, {}, sesi);
+  ok(r.status === 200 && r.body.paket.map((p) => `${p.kelas}/${p.subject}/${p.n}`).join(',') === '3/IPAS/2,5/Bahasa Indonesia/1,5/Matematika/1' && r.body.paket.every((p) => !('questions' in p) && !('sourceText' in p)), 'daftar ringkas (mode admin): tanpa soal & bacaan, ada jumlah soal');
+  r = await call(`/api/admin/soal-pilihan/${p1.id}`, A.token, {}, sesi);
+  ok(r.status === 200 && r.body.paket.id === p1.id && r.body.paket.questions.length === 1 && r.body.paket.sourceText === '1. Hasil 2+2?', 'ambil isi lengkap satu paket');
+  ok((await call(`/api/admin/soal-pilihan/${p1.id}`, A.token)).status === 403 && (await call('/api/admin/soal-pilihan/tidakada123', A.token, {}, sesi)).status === 404, 'ambil paket: tanpa sesi admin ditolak, id tak dikenal 404');
   ok((await post('/api/admin/soal-pilihan', A.token, { title: '', kelas: 5, subject: 'Fisika', sourceText: '', questions: [soal()] }, sesi)).status === 400, 'mapel tidak sesuai jenjang ditolak');
   ok((await post('/api/admin/soal-pilihan', A.token, { title: '', kelas: 5, subject: 'Matematika', sourceText: '', questions: [soal({ answer: 3, options: ['a', 'b'] })] }, sesi)).status === 400, 'kunci di luar pilihan ditolak');
   r = await call(`/api/admin/soal-pilihan/${p1.id}`, A.token, { method: 'PUT', body: JSON.stringify({ title: 'Diubah', kelas: 6, subject: 'Matematika', sourceText: 'baru', questions: [soal(), soal()] }) }, sesi);

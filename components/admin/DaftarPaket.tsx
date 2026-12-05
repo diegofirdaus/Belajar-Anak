@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { kelasShort } from "@/lib/kelas";
-import type { PaketPilihan } from "@/lib/soalPilihan";
+import type { PaketDaftar } from "@/lib/soalPilihan";
 
 /** Daftar soal pilihan (brief 7.8). Hapus meminta konfirmasi di dalam kartu. */
 export function DaftarPaket({
@@ -11,10 +11,10 @@ export function DaftarPaket({
   onUbah,
   onHapus,
 }: {
-  paket: PaketPilihan[] | null;
+  paket: PaketDaftar[] | null;
   onTambah: () => void;
-  onUbah: (p: PaketPilihan) => void;
-  onHapus: (p: PaketPilihan) => Promise<void>;
+  onUbah: (p: PaketDaftar) => void;
+  onHapus: (p: PaketDaftar) => Promise<void>;
 }) {
   const [konfirmasi, setKonfirmasi] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
@@ -35,7 +35,7 @@ export function DaftarPaket({
           <div key={p.id} className="set-card">
             <b>{p.title}</b>
             <span className="muted small">
-              {kelasShort(p.kelas)} · {p.subject} · {p.questions.length} soal
+              {kelasShort(p.kelas)} · {p.subject} · {p.n} soal
             </span>
             {konfirmasi === p.id ? (
               <div className="stack-6" role="group" aria-label={`Konfirmasi hapus ${p.title}`}>

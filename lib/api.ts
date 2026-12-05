@@ -7,7 +7,7 @@ import type { Riwayat, StatTopik } from "@/lib/latihan";
 import type { DataProgres } from "@/lib/progres";
 import type { Kotak, Putar } from "@/lib/gambarSoal";
 import type { HasilJawab, PaketSesi, PermintaanJawab, PermintaanSoal } from "@/lib/soal";
-import type { LevelBacaan, PaketBaru, PaketPilihan, PaketRingkas, SoalPilihan } from "@/lib/soalPilihan";
+import type { LevelBacaan, PaketBaru, PaketDaftar, PaketPilihan, PaketRingkas, SoalPilihan } from "@/lib/soalPilihan";
 
 export type RingkasanAnggota = {
   saya: "pemilik" | "anggota";
@@ -108,7 +108,9 @@ export const api = {
   resetPin: () => call<{ ok: true }>("/api/admin/reset", { method: "POST" }),
   keluarAdmin: (sesi: string) => call<{ ok: true }>("/api/admin/keluar", { method: "POST", headers: adminHeader(sesi) }),
   daftarPaket: (sesi: string) =>
-    call<{ paket: PaketPilihan[] }>("/api/admin/soal-pilihan", { headers: adminHeader(sesi) }).then((r) => r.paket),
+    call<{ paket: PaketDaftar[] }>("/api/admin/soal-pilihan?ringkas=1", { headers: adminHeader(sesi) }).then((r) => r.paket),
+  ambilPaket: (sesi: string, id: string) =>
+    call<{ paket: PaketPilihan }>(`/api/admin/soal-pilihan/${encodeURIComponent(id)}`, { headers: adminHeader(sesi) }).then((r) => r.paket),
   simpanPaket: (sesi: string, p: PaketBaru, id?: string) =>
     call<{ paket: PaketPilihan }>(id ? `/api/admin/soal-pilihan/${encodeURIComponent(id)}` : "/api/admin/soal-pilihan", {
       method: id ? "PUT" : "POST",
