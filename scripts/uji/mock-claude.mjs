@@ -50,9 +50,9 @@ http.createServer((req, res) => {
       if (prompt.includes('Seni Budaya')) return pesan(JSON.stringify({
         teks: 'Simpul dan Ikatan\n\n| Nama | Kegunaan | Gambar |\n| --- | --- | --- |\n| Simpul hidup | Mengikat timba | [gambar: tali melingkar] |\n| Ikatan palang | Menyambung dua tongkat | [gambar: dua tongkat bersilang] |',
         gambar: [
-          { label: 'Simpul hidup', foto: 1, x1: 100, y1: 200, x2: 400, y2: 500 },
-          { label: 'Ikatan palang', foto: 1, x1: 500, y1: 200, x2: 900, y2: 500 },
-          { label: 'Rusak', foto: 9, x1: 0, y1: 0, x2: 10, y2: 10 },
+          { label: 'Simpul hidup', foto: 1, x1: 100, y1: 200, x2: 400, y2: 500, putar: 0 },
+          { label: 'Ikatan palang', foto: 1, x1: 500, y1: 200, x2: 900, y2: 500, putar: 90 },
+          { label: 'Rusak', foto: 9, x1: 0, y1: 0, x2: 10, y2: 10, putar: 0 },
         ],
       }));
       return pesan(JSON.stringify({ gambar: [], teks: `Fotosintesis\n\nTumbuhan hijau membuat makanannya sendiri melalui fotosintesis. Proses ini memerlukan cahaya matahari, air, dan karbon dioksida.\n\nHasil fotosintesis adalah gula dan oksigen. Oksigen dilepaskan ke udara. (${prompt.includes('Dokumen PDF') ? 'pdf' : foto.length + ' foto'})` }));

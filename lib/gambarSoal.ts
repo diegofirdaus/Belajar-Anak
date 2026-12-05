@@ -4,6 +4,9 @@ import { z } from "zod";
 
 /** Letak gambar di foto: indeks foto (dari 0) dan sudut kiri-atas/kanan-bawah dalam pecahan 0–1. */
 export type Kotak = { foto: number; x1: number; y1: number; x2: number; y2: number; titik?: Titik[] };
+/** Putaran searah jarum jam (derajat) supaya gambar tegak. */
+export type Putar = 0 | 90 | 180 | 270;
+export const putarDariAi = (v: unknown): Putar => (v === 90 || v === 180 || v === 270 ? v : 0);
 /** Letak nomor (kotak kosong) di soal isi gambar, pecahan 0–1 terhadap foto/halaman utuh. */
 export type Titik = { x: number; y: number };
 

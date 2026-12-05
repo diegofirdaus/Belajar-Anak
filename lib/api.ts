@@ -5,7 +5,7 @@ import type { DetailSoal } from "@/lib/esai";
 import type { NewPlayer, Player, PlayerUpdate } from "@/lib/player";
 import type { Riwayat, StatTopik } from "@/lib/latihan";
 import type { DataProgres } from "@/lib/progres";
-import type { Kotak } from "@/lib/gambarSoal";
+import type { Kotak, Putar } from "@/lib/gambarSoal";
 import type { HasilJawab, PaketSesi, PermintaanJawab, PermintaanSoal } from "@/lib/soal";
 import type { PaketBaru, PaketPilihan, PaketRingkas, SoalPilihan } from "@/lib/soalPilihan";
 
@@ -123,7 +123,7 @@ export const api = {
   ) =>
     call<{ teks: string; soal: SoalPilihan[]; kotak: (Kotak | null)[]; tanda?: (number | null)[]; dilewati?: string[] }>("/api/admin/baca-foto", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   salinBacaan: (sesi: string, b: { kelas: number; mapel: string; gambar?: { media_type: "image/jpeg"; data: string }[]; pdf?: { data: string } }) =>
-    call<{ teks: string; gambar?: { label: string; kotak: Kotak }[] }>("/api/admin/salin-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
+    call<{ teks: string; gambar?: { label: string; kotak: Kotak; putar?: Putar }[] }>("/api/admin/salin-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   soalBacaan: (sesi: string, b: { kelas: number; mapel: string; teks: string; n: number; level: "mudah" | "sedang" | "sulit"; esai: number; bagian?: { ke: number; dari: number }; gambar?: string[] }) =>
     call<{ soal: SoalPilihan[]; gambarRef?: number[] }>("/api/admin/soal-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   rapikan: (sesi: string, b: { kelas: number; mapel: string; teks: string }) =>
