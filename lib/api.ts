@@ -125,7 +125,7 @@ export const api = {
   salinBacaan: (sesi: string, b: { kelas: number; mapel: string; gambar?: { media_type: "image/jpeg"; data: string }[]; pdf?: { data: string } }) =>
     call<{ teks: string; gambar?: { label: string; kotak: Kotak; putar?: Putar }[] }>("/api/admin/salin-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   soalBacaan: (sesi: string, b: { kelas: number; mapel: string; teks: string; n: number; level: LevelBacaan; esai: number; bagian?: { ke: number; dari: number }; gambar?: string[]; wajib?: string[] }) =>
-    call<{ soal: SoalPilihan[]; gambarRef?: number[] }>("/api/admin/soal-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
+    call<{ soal: SoalPilihan[]; gambarRef?: number[]; wajibRef?: number[] }>("/api/admin/soal-bacaan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   rapikan: (sesi: string, b: { kelas: number; mapel: string; teks: string }) =>
     call<{ soal: SoalPilihan[]; dilewati?: string[] }>("/api/admin/rapikan", { method: "POST", body: JSON.stringify(b), headers: adminHeader(sesi) }),
   simpanGambar: (sesi: string, data: string) =>

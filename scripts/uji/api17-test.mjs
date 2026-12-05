@@ -71,6 +71,7 @@ r = await soalBacaan({ n: 5, esai: 1, level: 'campuran', wajib: ['Fungsi klorofi
 b = terakhir();
 ok(r.status === 200 && prompt(b).includes('MEWAJIBKAN') && prompt(b).includes('<<<\n1. Fungsi klorofil\n2. Apa hasil fotosintesis?\n>>>') && prompt(b).includes('TEPAT SATU soal') && prompt(b).includes('Sisanya (3 soal)') && prompt(b).includes('kecuali hal wajib'), 'hal wajib dari orang tua masuk prompt (satu soal per hal, sisanya buatan AI)');
 ok(r.body.soal[0].q === 'Wajib: Fungsi klorofil?' && r.body.soal[1].q === 'Wajib: Apa hasil fotosintesis?', 'soal untuk hal wajib dibuat', r.body.soal.map((q) => q.q).join(' | '));
+ok(JSON.stringify(r.body.wajibRef) === '[1,2,0,0,0]' && prompt(b).includes('"wajibRef"') && b.output_config.format.schema.properties.soal.items.required.includes('wajibRef'), 'wajibRef: soal mana untuk hal wajib yang mana', r.body.wajibRef);
 ok(prompt(b).includes('CAMPURAN: kira-kira sepertiga soal mudah') && prompt(b).includes('Urutkan dari yang mudah ke yang sulit') && b.output_config.effort === 'high', 'level campuran: mudah+sedang+sulit, effort high');
 r = await soalBacaan({ n: 5, esai: 0 });
 ok(!prompt(terakhir()).includes('MEWAJIBKAN') && !prompt(terakhir()).includes('kecuali hal wajib'), 'tanpa hal wajib: aturan biasa');

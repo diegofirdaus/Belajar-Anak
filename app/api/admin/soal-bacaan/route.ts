@@ -43,13 +43,17 @@ export function POST(req: Request) {
       const hasilSoal = lolos.slice(0, p.n).map(({ soal: q, indeks }) => {
         const ref = (daftar[indeks] as { gambarRef?: unknown })?.gambarRef;
         const gambarRef = Number.isInteger(ref) && (ref as number) >= 1 && (ref as number) <= jumlahGambar ? (ref as number) : 0;
-        return { q: { ...q, keyGuessed: false, optionsAdded: false, perluGambar: gambarRef ? true : undefined }, gambarRef };
+        // Soal untuk hal wajib dari orang tua: "wajibRef" (1..) menunjuk daftar `wajib` bagian ini.
+        const wr = (daftar[indeks] as { wajibRef?: unknown })?.wajibRef;
+        const wajibRef = Number.isInteger(wr) && (wr as number) >= 1 && (wr as number) <= (p.wajib?.length ?? 0) ? (wr as number) : 0;
+        return { q: { ...q, keyGuessed: false, optionsAdded: false, perluGambar: gambarRef ? true : undefined }, gambarRef, wajibRef };
       });
       const soal = hasilSoal.map((x) => x.q);
       const gambarRef = hasilSoal.map((x) => x.gambarRef);
+      const wajibRef = hasilSoal.map((x) => x.wajibRef);
       await catatAi(familyId, { jenis: "soal_bacaan", model: hasil.model, hasil: soal.length ? "ok" : "kurang_lengkap", pemakaian: hasil.pemakaian });
       if (soal.length < Math.min(3, p.n)) throw new ApiError("kurang_lengkap");
-      return json({ soal, gambarRef });
+      return json({ soal, gambarRef, wajibRef });
     } catch (e) {
       await kembalikanJatahRapikan(familyId, tanggal);
       if (e instanceof ApiError && e.ai) {

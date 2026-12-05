@@ -301,8 +301,8 @@ export const SKEMA_SOAL_BACAAN = {
       ...SKEMA_RAPIKAN.properties.soal,
       items: {
         ...SKEMA_RAPIKAN.properties.soal.items,
-        properties: { ...SKEMA_RAPIKAN.properties.soal.items.properties, gambarRef: { type: "integer" } },
-        required: [...SKEMA_RAPIKAN.properties.soal.items.required, "gambarRef"],
+        properties: { ...SKEMA_RAPIKAN.properties.soal.items.properties, gambarRef: { type: "integer" }, wajibRef: { type: "integer" } },
+        required: [...SKEMA_RAPIKAN.properties.soal.items.required, "gambarRef", "wajibRef"],
       },
     },
   },
@@ -476,6 +476,7 @@ export function promptSoalBacaan(p: {
           `>>>`,
           `- Buat TEPAT SATU soal untuk setiap hal di atas (${p.wajib.length} soal), dengan tingkat dan bentuk (pilihan ganda/esai) yang paling cocok dalam jumlah di atas. Kalau ditulis sebagai pertanyaan, rapikan bahasanya tanpa mengubah maksudnya. Hal wajib ini tetap dibuat walaupun bukan bagian bacaan yang sedang dipusatkan.`,
           `- Kalau hal itu tidak dibahas di bacaan, tetap buat soalnya dengan jawaban yang benar sesuai materi ${kl}, dan sebutkan di "explain" bahwa jawabannya tidak ada di bacaan.`,
+          `- Isi "wajibRef" dengan nomor hal wajib yang dijawab soal itu (1 sampai ${p.wajib.length}); soal buatanmu sendiri: "wajibRef" 0.`,
           `- ${p.n > p.wajib.length ? `Sisanya (${p.n - p.wajib.length} soal) adalah soal buatanmu sendiri tentang hal lain di bacaan, tidak mengulang hal wajib di atas.` : `Semua soal di kelompok ini adalah soal untuk hal wajib di atas.`}`,
         ]
       : []),
@@ -502,6 +503,7 @@ export function promptSoalBacaan(p: {
                 `- Soal yang tidak memakai gambar: "gambarRef" 0.`,
               ]
             : []),
+          ...(p.wajib?.length ? [] : [`- "wajibRef" selalu 0.`]),
           `- Isi "keyGuessed": false dan "optionsAdded": false untuk semua soal.`,
           `Balas sebagai JSON dengan bentuk {"soal":[{"jenis":"pilihan","q":"…","options":["…","…","…","…"],"answer":0,"explain":"…","keyGuessed":false,"optionsAdded":false,"contohJawaban":"","poinWajib":[],"poinPelengkap":[]}]}.`,
           `"answer" adalah indeks (0-3) dari pilihan yang benar (soal esai: "options" [], "answer" 0).`,

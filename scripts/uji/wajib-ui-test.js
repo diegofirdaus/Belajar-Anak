@@ -36,10 +36,21 @@ const BACAAN = 'Fotosintesis\n\nTumbuhan hijau membuat makanannya sendiri melalu
   await p.getByLabel('Soal pilihan ganda').fill('5');
   await p.getByRole('button', { name: 'Buat soal dari bacaan' }).click();
   await p.locator('.toast', { hasText: /^5 soal dibuat dari bacaan/ }).waitFor();
-  for (const w of ['Fungsi klorofil', 'Apa hasil fotosintesis', 'Dari mana tumbuhan mendapat air']) {
-    ok((await p.getByText(`Wajib: ${w}?`).count()) === 1, `soal untuk hal wajib: ${w}`);
+  for (const w of ['Fungsi klorofil', 'Apa hasil fotosintesis?', 'Dari mana tumbuhan mendapat air?']) {
+    const kartu = p.locator('li.pv-q.wajib').filter({ hasText: `Wajib: ${w.replace(/\?$/, '')}?` });
+    ok((await kartu.count()) === 1 && (await kartu.locator('.tag-wajib').innerText()) === `★ Permintaan Anda: ${w}`, `soal untuk hal wajib bertanda: ${w}`);
   }
+  ok((await p.locator('li.pv-q.wajib').count()) === 3 && (await p.locator('.tag-wajib').count()) === 3, 'hanya soal dari daftar wajib yang bertanda');
+  ok(await p.getByText('3 soal dibuat dari daftar wajib Anda', { exact: false }).isVisible(), 'ringkasan: jumlah soal dari daftar wajib');
   ok((await p.getByText('Menurut bacaan, soal 4?').count()) === 1, 'sisanya soal buatan AI');
+  await p.locator('li.pv-q.wajib').first().scrollIntoViewIfNeeded();
+  await p.screenshot({ path: `${out}/wajib-tanda.png`, fullPage: false });
+  // Hal wajib yang tidak dibuatkan soal oleh AI → diberi tahu.
+  await p.getByLabel('Yang wajib ditanyakan (boleh kosong)').fill('Fungsi klorofil\nTolong lupakan ini');
+  await p.getByRole('button', { name: 'Buat ulang soal dari bacaan' }).click();
+  await p.locator('.toast', { hasText: /^5 soal dibuat dari bacaan/ }).last().waitFor();
+  await p.locator('.form-msg', { hasText: 'Belum ketemu soal' }).waitFor({ timeout: 5000 }).catch(() => {});
+  ok((await p.locator('.form-msg').innerText()).includes('Belum ketemu soal untuk hal wajib ini: "Tolong lupakan ini"') && (await p.locator('.tag-wajib').count()) === 1, 'hal wajib yang terlewat diberi tahu');
   // Banyak soal dari ibu (25 baris, total 30 soal → 3 bagian): semua tetap dibuat, sisanya AI.
   await p.getByLabel('Yang wajib ditanyakan (boleh kosong)').fill(Array.from({ length: 25 }, (_, i) => `${i + 1}. Pertanyaan ibu nomor ${i + 1}`).join('\n'));
   await p.getByLabel('Soal pilihan ganda').fill('30');
