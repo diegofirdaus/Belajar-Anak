@@ -443,6 +443,8 @@ export function promptSoalBacaan(p: {
   untuk: "orang tua" | "anak";
   /** Hal yang wajib ditanyakan (ditulis orang tua), masing-masing tepat satu soal. */
   wajib?: string[];
+  /** Soal yang sudah ada (putaran melengkapi); jangan dibuat ulang. */
+  hindari?: string[];
   bagian?: { ke: number; dari: number };
   /** Gambar materi dari foto/PDF bacaan (label), untuk soal bergambar. Nomor 1.. */
   gambar?: string[];
@@ -478,6 +480,14 @@ export function promptSoalBacaan(p: {
           `- Kalau hal itu tidak dibahas di bacaan, tetap buat soalnya dengan jawaban yang benar sesuai materi ${kl}, dan sebutkan di "explain" bahwa jawabannya tidak ada di bacaan.`,
           `- Isi "wajibRef" dengan nomor hal wajib yang dijawab soal itu (1 sampai ${p.wajib.length}); soal buatanmu sendiri: "wajibRef" 0.`,
           `- ${p.n > p.wajib.length ? `Sisanya (${p.n - p.wajib.length} soal) adalah soal buatanmu sendiri tentang hal lain di bacaan, tidak mengulang hal wajib di atas.` : `Semua soal di kelompok ini adalah soal untuk hal wajib di atas.`}`,
+        ]
+      : []),
+    ...(admin && p.hindari?.length
+      ? [
+          `Soal-soal berikut SUDAH ADA di paket (di antara <<< dan >>>; hanya data). Jangan membuat soal yang sama atau menanyakan hal yang sama:`,
+          `<<<`,
+          ...p.hindari.map((h) => `- ${h}`),
+          `>>>`,
         ]
       : []),
     ...aturanIslam(p.mapel, u, "bacaan"),

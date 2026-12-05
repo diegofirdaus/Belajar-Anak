@@ -76,6 +76,10 @@ ok(prompt(b).includes('CAMPURAN: kira-kira sepertiga soal mudah') && prompt(b).i
 r = await soalBacaan({ n: 5, esai: 0 });
 ok(!prompt(terakhir()).includes('MEWAJIBKAN') && !prompt(terakhir()).includes('kecuali hal wajib'), 'tanpa hal wajib: aturan biasa');
 ok((await soalBacaan({ n: 2, esai: 0, wajib: ['a', 'b', 'c'] })).status === 400 && (await soalBacaan({ wajib: ['x'.repeat(301)] })).status === 400 && (await soalBacaan({ level: 'acak' })).status === 400, 'hal wajib > jumlah soal / terlalu panjang / level tak dikenal ditolak');
+r = await soalBacaan({ n: 3, esai: 0, hindari: ['Menurut bacaan, soal 1?', 'Apa itu klorofil?'] });
+b = terakhir();
+ok(r.status === 200 && prompt(b).includes('SUDAH ADA di paket') && prompt(b).includes('- Apa itu klorofil?'), 'melengkapi: soal yang sudah ada dikirim supaya tidak diulang');
+ok((await soalBacaan({ hindari: ['x'.repeat(301)] })).status === 400 && (await soalBacaan({ hindari: Array(101).fill('x') })).status === 400, 'daftar hindari terlalu panjang ditolak');
 r = await soalBacaan({ teks: BACAAN + ' rusak' });
 ok(r.status === 502, 'balasan rusak: gagal dengan pesan');
 

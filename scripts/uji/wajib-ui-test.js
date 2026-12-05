@@ -62,6 +62,14 @@ const BACAAN = 'Fotosintesis\n\nTumbuhan hijau membuat makanannya sendiri melalu
   await p.locator('.seg', { hasText: 'Campuran' }).scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${out}/wajib-editor.png`, fullPage: false });
   ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'editor: tanpa geser horizontal');
+  // Satu soal dibuang saringan → otomatis dilengkapi (jumlah tetap sesuai permintaan, tanpa pesan kurang).
+  await p.getByLabel('Bacaan atau materi').fill(BACAAN + ' kurangsatu');
+  await p.getByLabel('Yang wajib ditanyakan (boleh kosong)').fill('');
+  await p.getByLabel('Soal pilihan ganda').fill('10');
+  await p.getByRole('button', { name: 'Buat ulang soal dari bacaan' }).click();
+  await p.locator('.toast', { hasText: /^10 soal dibuat dari bacaan/ }).last().waitFor();
+  ok((await p.getByText('Menurut bacaan, soal tambahan-1?').count()) === 1 && (await p.getByText('Menurut bacaan, soal 2?').count()) === 0, 'soal yang dibuang diganti soal tambahan');
+  ok((await p.locator('.form-msg').count()) === 0 || !(await p.locator('.form-msg').innerText()).includes('dari 10 soal'), 'tidak ada pesan "9 dari 10"');
   ok(galat.length === 0, 'tanpa error di konsol', galat.join(' | '));
   await b.close();
   console.log(fail ? `\n${fail} GAGAL` : '\nSemua lulus');

@@ -200,6 +200,8 @@ export function bagiSoalBacaan(pg: number, esai: number): { pg: number; esai: nu
 /** Hal yang WAJIB ditanyakan (ditulis orang tua, satu per baris): batas jumlah dan panjang tiap baris. */
 export const WAJIB_BACAAN_MAKS = SOAL_PER_PAKET_MAKS;
 export const WAJIB_BARIS_MAKS = 300;
+/** Soal yang sudah ada (teks soal) yang tidak boleh diulang saat melengkapi kekurangan. */
+export const HINDARI_MAKS = SOAL_PER_PAKET_MAKS;
 export const LEVEL_BACAAN = ["campuran", "mudah", "sedang", "sulit"] as const;
 export type LevelBacaan = (typeof LEVEL_BACAAN)[number];
 
@@ -248,6 +250,8 @@ export const soalBacaanSchema = z
     esai: z.number().int().min(0).max(BACAAN_PER_BAGIAN),
     /** Hal yang wajib ditanyakan di bagian ini (dari orang tua); maksimal sebanyak jumlah soal bagian. */
     wajib: z.array(z.string().trim().min(1).max(WAJIB_BARIS_MAKS)).max(BACAAN_PER_BAGIAN).optional(),
+    /** Teks soal yang sudah dibuat (putaran melengkapi): AI tidak boleh membuat soal yang sama. */
+    hindari: z.array(z.string().trim().min(1).max(WAJIB_BARIS_MAKS)).max(HINDARI_MAKS).optional(),
     /** Bagian ke berapa dari berapa (soal banyak): AI memusatkan soal pada bagian bacaan itu supaya tidak berulang. */
     bagian: z.object({ ke: z.number().int().min(1), dari: z.number().int().min(1).max(20) }).strict().refine((b) => b.ke <= b.dari).optional(),
     /** Label gambar materi dari foto/PDF bacaan (untuk soal bergambar). */

@@ -30,6 +30,7 @@ import {
   GAMBAR_BACAAN_MAKS,
   WAJIB_BACAAN_MAKS,
   WAJIB_BARIS_MAKS,
+  HINDARI_MAKS,
   bacaManual,
   bacaWajib,
   bagiWajib,
@@ -309,20 +310,23 @@ export function EditorPaket({
     setGalat(null);
     setMerapikan(true);
     // Soal banyak dibuat per bagian (maks BACAAN_PER_BAGIAN soal), 3 bagian sekaligus, supaya cepat dan tidak habis waktu.
-    const bagian = bagiSoalBacaan(pg, esai);
-    const wajibBagian = bagiWajib(wajib, bagian);
-    const hasilBagian: ({ soal: SoalPilihan[]; gambarRef?: number[]; wajibRef?: number[] } | null)[] = bagian.map(() => null);
     const labelGambar = gambarBacaan.map((g) => g.label);
+    type Hasil = { q: SoalPilihan; ref: number; wajib?: string };
     let galatPertama: unknown = null;
-    let selesai = 0;
-    if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (0/${bagian.length} bagian)`);
-    try {
+    let gagal = 0;
+    /** Satu putaran: minta `pgN` pilihan ganda + `esaiN` esai (dengan hal wajib `w`), hindari soal yang sudah ada. */
+    const putaran = async (pgN: number, esaiN: number, w: string[], hindari: string[], label: string) => {
+      const bagian = bagiSoalBacaan(pgN, esaiN);
+      const wajibBagian = bagiWajib(w, bagian);
+      const hasilBagian: (Hasil[] | null)[] = bagian.map(() => null);
+      let selesai = 0;
+      if (bagian.length > 1) setProgresBacaan(`${label} (0/${bagian.length} bagian)`);
       let berikut = 0;
       const pekerja = async () => {
         while (berikut < bagian.length) {
           const k = berikut++;
           try {
-            hasilBagian[k] = await api.soalBacaan(sesi, {
+            const h = await api.soalBacaan(sesi, {
               kelas,
               mapel: mapelAktif,
               teks: bacaan,
@@ -332,26 +336,50 @@ export function EditorPaket({
               ...(bagian.length > 1 ? { bagian: { ke: k + 1, dari: bagian.length } } : {}),
               ...(labelGambar.length ? { gambar: labelGambar } : {}),
               ...(wajibBagian[k].length ? { wajib: wajibBagian[k] } : {}),
+              ...(hindari.length ? { hindari: hindari.slice(-HINDARI_MAKS).map((h) => h.slice(0, WAJIB_BARIS_MAKS)) } : {}),
             });
+            hasilBagian[k] = h.soal.map((q, i) => ({ q, ref: h.gambarRef?.[i] ?? 0, wajib: wajibBagian[k][(h.wajibRef?.[i] ?? 0) - 1] }));
           } catch (e) {
             galatPertama ??= e;
+            gagal++;
           }
           selesai++;
-          if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (${selesai}/${bagian.length} bagian)`);
+          if (bagian.length > 1) setProgresBacaan(`${label} (${selesai}/${bagian.length} bagian)`);
         }
       };
       await Promise.all(Array.from({ length: Math.min(3, bagian.length) }, pekerja));
-      // Pilihan ganda dulu, lalu esai; soal kembar (teks sama) dibuang.
-      const semua = hasilBagian.flatMap((h, k) =>
-        h ? h.soal.map((q, i) => ({ q, ref: h.gambarRef?.[i] ?? 0, wajib: wajibBagian[k][(h.wajibRef?.[i] ?? 0) - 1] })) : [],
-      );
-      const dilihat = new Set<string>();
-      const terpilih = [...semua.filter((x) => !x.q.esai), ...semua.filter((x) => x.q.esai)].filter(({ q }) => {
-        const kunci = q.q.toLowerCase().replace(/\s+/g, " ").trim();
-        if (dilihat.has(kunci)) return false;
-        dilihat.add(kunci);
-        return true;
-      });
+      return hasilBagian.flatMap((h) => h ?? []);
+    };
+    const kunciSoal = (q: SoalPilihan) => q.q.toLowerCase().replace(/\s+/g, " ").trim();
+    /** Gabung tanpa soal kembar (teks sama). */
+    const gabung = (lama: Hasil[], baru: Hasil[]) => {
+      const dilihat = new Set(lama.map((x) => kunciSoal(x.q)));
+      return [...lama, ...baru.filter((x) => !dilihat.has(kunciSoal(x.q)) && dilihat.add(kunciSoal(x.q)))];
+    };
+    try {
+      let semua = gabung([], await putaran(pg, esai, wajib, [], `Membuat ${pg + esai} soal…`));
+      // Kurang (soal dibuang saringan/kembar, bagian gagal) atau ada hal wajib terlewat → sekali lagi minta penggantinya.
+      const hitung = () => ({ pg: semua.filter((x) => !x.q.esai).length, esai: semua.filter((x) => x.q.esai).length });
+      const terlewatDari = () => wajib.filter((w) => !semua.some((x) => x.wajib === w));
+      const awal = hitung();
+      const kurangPg = Math.max(0, pg - awal.pg);
+      const kurangEsai = Math.max(0, esai - awal.esai);
+      const lewat = terlewatDari();
+      const jatahHabis = galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis";
+      if (semua.length && !jatahHabis && (kurangPg + kurangEsai > 0 || lewat.length)) {
+        // Hal wajib terlewat butuh tempat: ditambah ke pilihan ganda (soal AI biasa yang berlebih dibuang di bawah).
+        const tambahPg = Math.max(kurangPg, lewat.length - kurangEsai);
+        semua = gabung(semua, await putaran(tambahPg, kurangEsai, lewat, semua.map((x) => x.q.q), "Melengkapi soal…"));
+      }
+      // Jumlah per jenis tidak melebihi permintaan: yang dibuang lebih dulu soal AI biasa yang paling akhir.
+      const rapikanJumlah = (daftar: Hasil[], target: number) => {
+        let lebih = daftar.length - target;
+        return [...daftar].reverse().filter((x) => (lebih > 0 && !x.wajib ? (lebih--, false) : true)).reverse();
+      };
+      const terpilih = [
+        ...rapikanJumlah(semua.filter((x) => !x.q.esai), pg),
+        ...rapikanJumlah(semua.filter((x) => x.q.esai), esai),
+      ];
       if (!terpilih.length) throw galatPertama ?? new ApiFailure("kurang_lengkap", "kurang_lengkap");
       // Soal bergambar: gambar materi dipotong otomatis dari foto/PDF yang masih ada di HP.
       // Kalau gagal dipotong, kotak pemotong dibuka supaya bisa diatur sendiri.
@@ -373,16 +401,15 @@ export function EditorPaket({
       );
       setSoal(unik);
       setTeksBerubah(false);
-      const gagal = hasilBagian.filter((h) => !h).length;
       const kurang = pg + esai - unik.length;
       // Hal wajib yang tidak ditandai di soal mana pun: diberi tahu supaya bisa ditambah sendiri atau dibuat ulang.
       const tertanya = new Set(unik.map((q) => q.dariWajib).filter(Boolean));
       const terlewat = wajib.filter((w) => !tertanya.has(w));
       toast(`${unik.length} soal dibuat dari bacaan. Cek dulu sebelum disimpan.`);
       const pesan: string[] = [];
-      if (gagal || kurang > 0)
+      if (kurang > 0)
         pesan.push(
-          `${unik.length} dari ${pg + esai} soal berhasil dibuat${gagal ? ` (${gagal} bagian gagal${galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis" ? " karena jatah AI hari ini habis" : ""})` : ""}. Soal yang sudah ada bisa disimpan; untuk menambah, buat paket kedua.`,
+          `${unik.length} dari ${pg + esai} soal berhasil dibuat${gagal && kurang > 0 ? ` (${gagal} bagian gagal${galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis" ? " karena jatah AI hari ini habis" : ""})` : ""}. Soal yang sudah ada bisa disimpan; untuk menambah, buat paket kedua.`,
         );
       if (terlewat.length)
         pesan.push(`Belum ketemu soal untuk ${terlewat.length === 1 ? "hal wajib ini" : `${terlewat.length} hal wajib ini`}: ${terlewat.map((w) => `"${w}"`).join(", ")}. Tekan "Buat ulang", atau tambahkan soalnya sendiri.`);
