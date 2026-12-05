@@ -48,7 +48,11 @@ const ok = (c, n, x = '') => { console.log(`${c ? 'LULUS' : 'GAGAL'}  ${n}${x !=
   const gambar = p.locator('.gambar-editor img');
   await p.waitForFunction(() => [...document.querySelectorAll('.gambar-editor img')].filter((i) => i.complete && i.naturalWidth).length >= 2);
   const ukuran = await gambar.evaluateAll((xs) => [...new Set(xs.map((i) => `${i.naturalWidth}x${i.naturalHeight}`))]);
-  ok(ukuran.length === 2 && ukuran.includes('300x300') && ukuran.includes('400x300'), 'soal 1 & 2: potongan gambar materi otomatis (ukuran sesuai kotak)', ukuran.join(','));
+  ok(ukuran.length === 2 && ukuran.includes('300x300') && ukuran.includes('300x400'), 'soal 1 & 2: potongan otomatis sesuai kotak; gambar 2 diputar 90° (AI: halaman miring)', ukuran.join(','));
+  // Tombol Putar: gambar soal 2 diputar lagi 90° → 400x300.
+  await p.locator('.gambar-editor').nth(1).getByRole('button', { name: 'Putar ↻' }).click();
+  await p.waitForFunction(() => { const i = document.querySelectorAll('.gambar-editor')[1]?.querySelector('img'); return i && i.complete && i.naturalWidth === 400 && i.naturalHeight === 300; });
+  ok(true, 'tombol Putar memutar gambar soal 90°');
   const warna = await gambar.evaluateAll((xs) => [...new Map(xs.map((i) => [i.src, i])).values()].map((i) => {
     const c = document.createElement('canvas'); c.width = 10; c.height = 10; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 10, 10);
     const [r, , bl] = g.getImageData(5, 5, 1, 1).data; return r > bl ? 'merah' : 'biru';

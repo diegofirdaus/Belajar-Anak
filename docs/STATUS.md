@@ -185,6 +185,14 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## Gambar soal terbalik/miring bisa diputar — di `pengembangan`, BELUM dicoba pemilik
+
+Feedback ibu: potongan gambar dari bacaan terbalik (halaman difoto dengan buku terbalik; AI tetap bisa membaca teksnya).
+
+- `salin-bacaan`: tiap gambar materi kini punya `putar` (0/90/180/270, searah jarum jam) dari AI; editor memutar potongan otomatis (`putarGambar` di `lib/foto.ts`).
+- Tombol "Putar ↻" di setiap gambar soal di editor (gambar baru maupun yang sudah tersimpan → disimpan ulang sebagai gambar baru).
+- Uji: `api17` (putar), `gambar-bacaan-ui-test.js` (putar otomatis 90°, tombol Putar).
+
 ## Soal bergambar dari bacaan — SELESAI, sudah dicoba pemilik (berhasil), dirilis lewat PR ke main
 
 Permintaan ibu: soal dari halaman materi bertabel bergambar (mis. Seni Rupa SD 5, tabel simpul/ikatan: Nama | Kegunaan | Gambar).

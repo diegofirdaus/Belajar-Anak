@@ -6,7 +6,8 @@ import { api } from "@/lib/api";
 /** Gambar soal yang sudah diambil, disimpan selama halaman terbuka supaya tidak diunduh ulang. */
 const simpanan = new Map<string, Promise<string>>();
 
-function muat(id: string): Promise<string> {
+/** Data URL gambar soal yang sudah tersimpan (dipakai juga editor untuk memutar gambar). */
+export function muat(id: string): Promise<string> {
   let p = simpanan.get(id);
   if (!p) {
     p = api.gambar(id).then((r) => `data:${r.media_type};base64,${r.data}`);

@@ -7,12 +7,12 @@ import { useId, useRef, useState } from "react";
 import { Segment } from "@/components/Segment";
 import { useToast } from "@/components/Toast";
 import { api, apiMessage, ApiFailure } from "@/lib/api";
-import { GambarSoal } from "@/components/GambarSoal";
+import { GambarSoal, muat as muatGambarSoal } from "@/components/GambarSoal";
 import { merujukPilihanLain } from "@/lib/acakPilihan";
 import { bacaDocx, keBase64 } from "@/lib/docx";
-import { potongGambar, siapkanFoto } from "@/lib/foto";
+import { potongGambar, putarGambar, siapkanFoto } from "@/lib/foto";
 import { gambarHalamanPdf, jumlahHalamanPdf } from "@/lib/pdfHalaman";
-import { kotakTengah, type Kotak } from "@/lib/gambarSoal";
+import { kotakTengah, type Kotak, type Putar } from "@/lib/gambarSoal";
 import { PotongGambar } from "./PotongGambar";
 import { JENJANG_INFO, MAPEL, jenjangOf, kelasInJenjang, kelasShort, type Jenjang } from "@/lib/kelas";
 import {
@@ -134,7 +134,7 @@ export function EditorPaket({
   const [tawarBacaan, setTawarBacaan] = useState<File[] | null>(null);
   const fileTerakhir = useRef<File[]>([]);
   /** Gambar materi di foto/PDF bacaan (letak di `foto`), untuk soal bergambar. Hanya di memori HP. */
-  const [gambarBacaan, setGambarBacaan] = useState<{ label: string; kotak: Kotak }[]>([]);
+  const [gambarBacaan, setGambarBacaan] = useState<{ label: string; kotak: Kotak; putar?: Putar }[]>([]);
   const [teksBerubah, setTeksBerubah] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [merapikan, setMerapikan] = useState(false);
@@ -243,7 +243,7 @@ export function EditorPaket({
     const baru = !teks.trim();
     try {
       let hasil: Awaited<ReturnType<typeof api.salinBacaan>>;
-      let gambar: { label: string; kotak: Kotak }[] = [];
+      let gambar: { label: string; kotak: Kotak; putar?: Putar }[] = [];
       if (dokumen) {
         const data = await keBase64(dokumen);
         if (data.length > PDF_BASE64_MAKS) return setGalat("PDF terlalu besar (maksimal ±3 MB). Simpan ulang hanya halaman bacaannya, atau foto halamannya.");
@@ -260,7 +260,7 @@ export function EditorPaket({
             setFoto((f) => [...(baru ? [] : f), ...urutan.map((no) => peta.get(no)!)]);
             gambar = (hasil.gambar ?? []).flatMap((g) => {
               const posisi = urutan.indexOf(g.kotak.foto + 1);
-              return posisi >= 0 ? [{ label: g.label, kotak: { ...g.kotak, foto: awal + posisi } }] : [];
+              return posisi >= 0 ? [{ label: g.label, kotak: { ...g.kotak, foto: awal + posisi }, putar: g.putar }] : [];
             });
           } catch (e) {
             console.error("Halaman PDF tidak bisa digambar:", e);
@@ -271,7 +271,7 @@ export function EditorPaket({
         hasil = await api.salinBacaan(sesi, { kelas, mapel: mapelAktif, gambar: siap });
         const awal = baru ? 0 : foto.length;
         setFoto((f) => [...(baru ? [] : f), ...siap.map((g) => `data:image/jpeg;base64,${g.data}`)]);
-        gambar = (hasil.gambar ?? []).map((g) => ({ label: g.label, kotak: { ...g.kotak, foto: g.kotak.foto + awal } }));
+        gambar = (hasil.gambar ?? []).map((g) => ({ label: g.label, kotak: { ...g.kotak, foto: g.kotak.foto + awal }, putar: g.putar }));
       }
       setGambarBacaan((lama) => [...(baru ? [] : lama), ...gambar].slice(0, GAMBAR_BACAAN_MAKS));
       if (gambar.length) catatan.push(`${gambar.length} gambar materi ditemukan; sebagian soal akan memakai gambar itu.`);
@@ -345,7 +345,10 @@ export function EditorPaket({
           const url = g ? foto[g.kotak.foto] : undefined;
           if (!g || !url) return { ...q, perluGambar: undefined };
           try {
-            return { ...q, perluGambar: true, kotakUsulan: g.kotak, gambarBaru: await potongGambar(url, g.kotak) };
+            const potongan = await potongGambar(url, g.kotak);
+            // Halaman difoto terbalik/miring: potongan diputar supaya tegak.
+            const gambarBaru = g.putar ? await putarGambar(`data:image/jpeg;base64,${potongan}`, g.putar) : potongan;
+            return { ...q, perluGambar: true, kotakUsulan: g.kotak, gambarBaru };
           } catch {
             return { ...q, perluGambar: true, kotakUsulan: g.kotak, potongTerbuka: true };
           }
@@ -636,6 +639,19 @@ export function EditorPaket({
   }
 
   const ubahSoal = (i: number, f: (q: SoalEditor) => SoalEditor) => setSoal((daftar) => daftar.map((q, j) => (j === i ? f(q) : q)));
+
+  /** Putar gambar soal 90° searah jarum jam (gambar tersimpan ikut diputar; disimpan ulang sebagai gambar baru). */
+  async function putarSoal(i: number) {
+    const q = soal[i];
+    try {
+      const url = q.gambarBaru ? `data:image/jpeg;base64,${q.gambarBaru}` : q.gambarId ? await muatGambarSoal(q.gambarId) : null;
+      if (!url) return;
+      const data = await putarGambar(url, 90);
+      ubahSoal(i, (x) => (x.q === q.q ? { ...x, gambarBaru: data, gambarId: undefined } : x));
+    } catch {
+      setGalat(`Gambar soal nomor ${i + 1} belum bisa diputar. Coba sekali lagi.`);
+    }
+  }
 
   /** Foto baru khusus untuk memotong gambar (tanpa AI), mis. saat mengubah paket lama. */
   async function fotoUntukGambar(i: number, daftar: FileList | null) {
@@ -1027,6 +1043,9 @@ export function EditorPaket({
                           Potong ulang
                         </button>
                       )}
+                      <button type="button" className="linkbtn" onClick={() => putarSoal(i)}>
+                        Putar ↻
+                      </button>
                       {unggahFotoBaru(i, "Ganti dengan foto baru")}
                       <button
                         type="button"

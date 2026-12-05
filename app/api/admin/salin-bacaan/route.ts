@@ -1,5 +1,5 @@
 import { MAPEL, jenjangOf } from "@/lib/kelas";
-import { kotakDariAi } from "@/lib/gambarSoal";
+import { kotakDariAi, putarDariAi } from "@/lib/gambarSoal";
 import { GAMBAR_BACAAN_MAKS, GAMBAR_LABEL_MAKS, TEKS_ADMIN_MAKS, bacaFotoSchema } from "@/lib/soalPilihan";
 
 /** Nomor halaman PDF terbesar yang diterima untuk letak gambar. */
@@ -47,7 +47,9 @@ export function POST(req: Request) {
         .flatMap((g) => {
           const label = g && typeof g === "object" && typeof (g as { label?: unknown }).label === "string" ? (g as { label: string }).label.trim().slice(0, GAMBAR_LABEL_MAKS) : "";
           const kotak = kotakDariAi(g, p.pdf ? HALAMAN_PDF_MAKS : (p.gambar?.length ?? 0));
-          return label && kotak ? [{ label, kotak }] : [];
+          // Halaman difoto terbalik/miring: AI menyebut putaran supaya potongan gambar tegak.
+          const putar = putarDariAi((g as { putar?: unknown }).putar);
+          return label && kotak ? [{ label, kotak, ...(putar ? { putar } : {}) }] : [];
         })
         .slice(0, GAMBAR_BACAAN_MAKS);
       await catatAi(familyId, { jenis: "salin_bacaan", model: hasil.model, hasil: teks ? "ok" : "kurang_lengkap", pemakaian: hasil.pemakaian });

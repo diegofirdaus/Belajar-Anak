@@ -1,6 +1,6 @@
 "use client";
 
-import { GAMBAR_SISI_MAKS, GAMBAR_TARGET_BYTE, type Kotak, type Titik } from "./gambarSoal";
+import { GAMBAR_SISI_MAKS, GAMBAR_TARGET_BYTE, type Kotak, type Putar, type Titik } from "./gambarSoal";
 import { FOTO_BASE64_MAKS, FOTO_TOTAL_MAKS } from "./soalPilihan";
 
 /** Sisi terpanjang yang disarankan untuk dibaca Claude, dan cadangan kalau total masih terlalu besar. */
@@ -88,6 +88,27 @@ function gambarNomor(g: CanvasRenderingContext2D, w: number, h: number, k: Kotak
     g.textBaseline = "middle";
     g.fillText(String(i + 1), x, y + r * 0.05);
   });
+}
+
+/** Putar gambar (data URL/URL) searah jarum jam, hasilnya base64 JPEG. Dipakai untuk foto halaman yang terbalik/miring. */
+export async function putarGambar(url: string, derajat: Putar): Promise<string> {
+  const img = await muatUrl(url);
+  const tegak = derajat === 90 || derajat === 270;
+  const c = document.createElement("canvas");
+  c.width = tegak ? img.naturalHeight : img.naturalWidth;
+  c.height = tegak ? img.naturalWidth : img.naturalHeight;
+  const g = c.getContext("2d");
+  if (!g) throw new Error("Gambar tidak bisa diproses.");
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((derajat * Math.PI) / 180);
+  g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+  for (const mutu of [0.88, 0.78, 0.65]) {
+    const data = c.toDataURL("image/jpeg", mutu).split(",")[1] ?? "";
+    if (data.length * 0.75 <= GAMBAR_TARGET_BYTE) return data;
+  }
+  throw new Error("Gambar terlalu besar.");
 }
 
 /**

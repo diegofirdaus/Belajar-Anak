@@ -35,7 +35,7 @@ r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', ga
 ok(r.status === 502 && r.body.error === 'kurang_lengkap', 'foto tanpa bacaan: kurang_lengkap', r.body);
 r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'Seni Budaya', gambar: [fotoBesar] }, sesi);
 ok(prompt(terakhir()).includes('"gambar": daftar gambar') && terakhir().output_config.format.schema.required.includes('gambar'), 'salin bacaan: AI diminta mendaftar gambar materi');
-ok(r.status === 200 && r.body.gambar?.length === 2 && r.body.gambar[0].label === 'Simpul hidup' && r.body.gambar[0].kotak.foto === 0 && Math.abs(r.body.gambar[0].kotak.x1 - 0.1) < 1e-9 && Math.abs(r.body.gambar[1].kotak.y2 - 0.5) < 1e-9, 'gambar materi: label + kotak 0-1, foto di luar jumlah dibuang', r.body?.gambar);
+ok(r.status === 200 && r.body.gambar?.length === 2 && r.body.gambar[0].label === 'Simpul hidup' && r.body.gambar[0].kotak.foto === 0 && Math.abs(r.body.gambar[0].kotak.x1 - 0.1) < 1e-9 && Math.abs(r.body.gambar[1].kotak.y2 - 0.5) < 1e-9 && r.body.gambar[0].putar === undefined && r.body.gambar[1].putar === 90 && prompt(terakhir()).includes('"putar"'), 'gambar materi (+ putaran): label + kotak 0-1, foto di luar jumlah dibuang', r.body?.gambar);
 r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', gambar: [fotoBesar] }, sesi);
 ok(r.status === 200 && Array.isArray(r.body.gambar) && r.body.gambar.length === 0, 'bacaan tanpa gambar: daftar gambar kosong');
 
