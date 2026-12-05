@@ -145,7 +145,14 @@ export function EditorPaket({
   /** Gambar materi di foto/PDF bacaan (letak di `foto`), untuk soal bergambar. Hanya di memori HP. */
   const [gambarBacaan, setGambarBacaan] = useState<{ label: string; kotak: Kotak; putar?: Putar }[]>([]);
   const [teksBerubah, setTeksBerubah] = useState(false);
-  const [galat, setGalat] = useState<string | null>(null);
+  const [galat, setGalatAtas] = useState<string | null>(null);
+  /** Pesan gagal simpan: tampil di dekat tombol Simpan (pesan di atas tidak terlihat dari bawah layar HP). */
+  const [galatSimpan, setGalatSimpan] = useState<string | null>(null);
+  // Satu pesan saja yang tampil: pesan di atas (rapikan/baca file) menggantikan pesan gagal simpan, dan sebaliknya.
+  const setGalat = (g: string | null) => {
+    setGalatAtas(g);
+    setGalatSimpan(null);
+  };
   const [merapikan, setMerapikan] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
   const [pakaiAi, setPakaiAi] = useState(aiTersedia);
@@ -159,6 +166,16 @@ export function EditorPaket({
 
   function gantiJenjang(j: Jenjang) {
     setKelas(JENJANG_INFO[j].kelas[0]);
+  }
+
+  const pesanSimpan = useRef<HTMLParagraphElement>(null);
+  function gagalSimpan(pesan: string, nomor?: number) {
+    setGalatAtas(null);
+    setGalatSimpan(pesan);
+    requestAnimationFrame(() => {
+      const kartu = nomor !== undefined ? kartuCek.current?.querySelectorAll("li.pv-q")[nomor] : null;
+      (kartu ?? pesanSimpan.current)?.scrollIntoView({ behavior: kurangiGerak() ? "auto" : "smooth", block: kartu ? "start" : "center" });
+    });
   }
 
   function tampilkanCek() {
@@ -743,11 +760,15 @@ export function EditorPaket({
   }
 
   async function simpan() {
-    if (!soal.length) return setGalat('Tekan "Rapikan soal" dulu supaya soalnya bisa dicek sebelum disimpan.');
-    if (teksBerubah && !dariBacaan) return setGalat('Teks soal berubah setelah dirapikan. Tekan "Rapikan soal" lagi supaya hasilnya ikut diperbarui.');
-    if (dariBacaan && !teks.trim()) return setGalat("Bacaannya masih kosong. Bacaan ini yang akan dibaca anak saat mengerjakan.");
+    // Soal di kartu "Cek dulu" yang disimpan; teks di kolom atas yang berubah setelah dirapikan tidak menghalangi simpan.
+    if (!soal.length) return gagalSimpan(dariBacaan ? 'Tekan "Buat soal dari bacaan" dulu supaya soalnya bisa dicek sebelum disimpan.' : 'Tekan "Rapikan soal" dulu supaya soalnya bisa dicek sebelum disimpan.');
+    if (dariBacaan && !teks.trim()) return gagalSimpan("Bacaannya masih kosong. Bacaan ini yang akan dibaca anak saat mengerjakan.");
     const terbuka = soal.findIndex((q) => q.potongTerbuka);
-    if (terbuka >= 0) return setGalat(`Gambar soal nomor ${terbuka + 1} belum selesai dipotong. Tekan "Pakai gambar ini" atau "Batal".`);
+    if (terbuka >= 0)
+      return gagalSimpan(
+        `Gambar soal nomor ${terbuka + 1} belum selesai dipotong. Tekan "Pakai gambar ini" kalau gambarnya sudah pas, atau "Batal" kalau soal itu tidak perlu gambar.`,
+        terbuka,
+      );
     setGalat(null);
     setMenyimpan(true);
     // Unggah potongan gambar baru dulu (satu per satu), lalu simpan paket dengan id gambarnya.
@@ -765,7 +786,7 @@ export function EditorPaket({
       setSoal((lama) => lama.map((q, i) => siap[i] ?? q));
       setMenyimpan(false);
       if (e instanceof ApiFailure && e.code === "admin_perlu") return onSesiHabis();
-      return setGalat(`Gambar soal belum berhasil disimpan. ${apiMessage(e)}`);
+      return gagalSimpan(`Gambar soal belum berhasil disimpan. ${apiMessage(e)}`);
     }
     setSoal(siap);
     const bersih = siap.map(keSoal).map((q) =>
@@ -780,12 +801,12 @@ export function EditorPaket({
     );
     if (jodohKurang >= 0) {
       setMenyimpan(false);
-      return setGalat(`Soal menjodohkan nomor ${jodohKurang + 1} belum lengkap. Isi semua item (minimal 2) dan pilih pasangan yang benar untuk setiap item.`);
+      return gagalSimpan(`Soal menjodohkan nomor ${jodohKurang + 1} belum lengkap. Isi semua item (minimal 2) dan pilih pasangan yang benar untuk setiap item.`, jodohKurang);
     }
     const tanpaPoin = bersih.findIndex((q) => q.esai && !q.esai.wajib.length);
     if (tanpaPoin >= 0) {
       setMenyimpan(false);
-      return setGalat(`Soal esai nomor ${tanpaPoin + 1} belum punya poin wajib. Isi minimal 1 poin yang harus ada di jawaban anak.`);
+      return gagalSimpan(`Soal esai nomor ${tanpaPoin + 1} belum punya poin wajib. Isi minimal 1 poin yang harus ada di jawaban anak.`, tanpaPoin);
     }
     try {
       await api.simpanPaket(
@@ -797,7 +818,7 @@ export function EditorPaket({
       onSelesai();
     } catch (e) {
       if (e instanceof ApiFailure && e.code === "admin_perlu") return onSesiHabis();
-      setGalat(apiMessage(e));
+      gagalSimpan(`Belum tersimpan. ${apiMessage(e)}`);
     } finally {
       setMenyimpan(false);
     }
@@ -1175,9 +1196,14 @@ export function EditorPaket({
         </div>
       )}
 
+      {galatSimpan && (
+        <p className="form-msg" role="alert" ref={pesanSimpan}>
+          {galatSimpan}
+        </p>
+      )}
       <div className="row-btns">
         <button className="btn" type="button" onClick={simpan} disabled={menyimpan}>
-          Simpan soal pilihan
+          {menyimpan ? "Menyimpan…" : "Simpan soal pilihan"}
         </button>
         <button className="btn ghost" type="button" onClick={onBatal}>
           Batal

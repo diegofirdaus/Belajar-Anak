@@ -129,7 +129,13 @@ const ok = (c, n, x = '') => { console.log(`${c ? 'LULUS' : 'GAGAL'}  ${n}${x !=
   await p.locator('.pv-q').nth(0).getByRole('button', { name: 'Potong dari foto yang sudah ada' }).click();
   await p.locator('.pv-q').nth(0).locator('.potong').waitFor();
   await p.getByRole('button', { name: 'Simpan soal pilihan' }).click();
-  ok(await p.locator('.form-msg').innerText() === 'Gambar soal nomor 1 belum selesai dipotong. Tekan "Pakai gambar ini" atau "Batal".', 'simpan saat potongan masih terbuka: diingatkan');
+  const pesan = p.locator('.form-msg', { hasText: 'Gambar soal nomor 1 belum selesai dipotong' });
+  ok((await pesan.innerText()).includes('Tekan "Pakai gambar ini" kalau gambarnya sudah pas'), 'simpan saat potongan masih terbuka: diingatkan');
+  const posisi = await pesan.evaluate((el) => { const t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Simpan soal pilihan').getBoundingClientRect().top; return t - el.getBoundingClientRect().bottom; });
+  ok(posisi >= 0 && posisi < 80, 'pesan gagal simpan tepat di atas tombol Simpan', posisi);
+  await p.waitForTimeout(800);
+  const kartu1 = await p.locator('.pv-q').nth(0).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+  ok(kartu1, 'layar menggulir ke soal yang gambarnya belum dipotong');
   await p.locator('.pv-q').nth(0).getByRole('button', { name: 'Batal' }).click();
   await p.getByRole('button', { name: 'Simpan soal pilihan' }).click();
   await p.locator('.set-card').first().waitFor();
