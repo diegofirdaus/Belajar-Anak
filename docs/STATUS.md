@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Gambar soal terbalik/miring bisa diputar — di `pengembangan`, BELUM dicoba pemilik
+## Gambar soal terbalik/miring bisa diputar — SELESAI, dirilis lewat PR ke main atas permintaan pemilik (belum dicoba di preview)
 
 Feedback ibu: potongan gambar dari bacaan terbalik (halaman difoto dengan buku terbalik; AI tetap bisa membaca teksnya).
 
