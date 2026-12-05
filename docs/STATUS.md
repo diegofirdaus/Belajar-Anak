@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Soal dari bacaan: "Yang wajib ditanyakan" + tingkat Campuran — di `pengembangan`, BELUM dicoba pemilik
+## Soal dari bacaan: "Yang wajib ditanyakan" + tingkat Campuran — SELESAI, dicoba pemilik (fitur ok), dirilis lewat PR ke main
 
 Permintaan ibu: (1) ibu menulis hal yang harus ada di soal, sisanya dibuat AI; (2) soal campuran mudah/sedang/sulit.
 
