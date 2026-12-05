@@ -61,12 +61,18 @@ http.createServer((req, res) => {
       if (prompt.split('<<<')[1]?.includes('rusak')) return pesan('ini bukan JSON {');
       const nEsai = prompt.includes('semuanya soal esai') ? n : Number(/dan (\d+) soal esai/.exec(prompt)?.[1] ?? 0);
       const kel = /Ini kelompok ke-(\d+)/.exec(prompt)?.[1];
-      const tag = kel ? `k${kel}-` : '';
+      // Putaran melengkapi (ada daftar soal yang sudah ada) → soal diberi label "tambahan-".
+      const tambahan = prompt.includes('SUDAH ADA di paket');
+      const tag = `${tambahan ? 'tambahan-' : ''}${kel ? `k${kel}-` : ''}`;
+      // "kurangsatu" di bacaan: putaran pertama, soal ke-2 teksnya kosong (dibuang saringan).
+      const rusakSatu = !tambahan && prompt.split('<<<')[1]?.includes('kurangsatu');
       // Ada daftar gambar materi → dua soal pertama bergambar (gambarRef 1 dan 2), satu lagi nomor tak dikenal (99 → 0).
       const adaGambar = prompt.includes('Gambar materi yang tersedia');
       const ref = (i) => (adaGambar ? ([1, 2, 99][i] ?? 0) : 0);
+      // Hal wajib dari orang tua: soal pertama-tama menanyakan tiap hal itu.
+      const wajib = prompt.includes('MEWAJIBKAN') ? prompt.split('MEWAJIBKAN')[1].split('<<<\n')[1].split('\n>>>')[0].split('\n').map((x) => x.replace(/^\d+\. /, '')) : [];
       return pesan(JSON.stringify({ soal: Array.from({ length: n }, (_, i) => i < n - nEsai
-        ? { gambarRef: ref(i), jenis: 'pilihan', q: ref(i) ? `Perhatikan gambar! Nama simpul ${tag}${i + 1} adalah ....` : `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
+        ? { gambarRef: ref(i), wajibRef: wajib[i] && !wajib[i].includes('lupakan') ? i + 1 : 0, jenis: 'pilihan', q: rusakSatu && i === 1 ? '' : wajib[i] ? `Wajib: ${wajib[i].replace(/\?$/, '')}?` : ref(i) ? `Perhatikan gambar! Nama simpul ${tag}${i + 1} adalah ....` : `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
         : { jenis: 'esai', q: `Jelaskan isi bacaan ${tag}${i + 1}!`, options: [], answer: 0, explain: 'Ringkas isinya.', keyGuessed: true, optionsAdded: false, contohJawaban: 'Tumbuhan membuat makanan sendiri.', poinWajib: ['Tumbuhan membuat makanan sendiri'], poinPelengkap: [] }) }));
     }
     if (prompt.includes('batasapi')) return kirim(400, { type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.' } });

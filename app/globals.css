@@ -658,6 +658,8 @@ textarea { min-height: 200px; resize: vertical; line-height: 1.45; }
 .saklar input:checked::before { background: var(--good-text); border-color: var(--good-text); }
 .saklar input:checked::after { transform: translateX(20px); background: var(--on-good); }
 @media (prefers-reduced-motion: reduce) { .saklar input::after { transition: none; } }
+.pv-q.wajib { border-left: 6px solid var(--accent); }
+.tag-wajib { align-self: flex-start; font-size: .85rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; border: 2px solid var(--accent); background: var(--soft); color: var(--fg); overflow-wrap: anywhere; }
 .tag-esai { align-self: flex-start; font-size: .8rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); }
 .esai-kunci { display: flex; flex-direction: column; gap: 10px; }
 textarea.esai-contoh { min-height: 88px; }

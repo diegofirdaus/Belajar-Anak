@@ -28,7 +28,13 @@ import {
   POIN_WAJIB_MAKS,
   TEKS_ADMIN_MAKS,
   GAMBAR_BACAAN_MAKS,
+  WAJIB_BACAAN_MAKS,
+  WAJIB_BARIS_MAKS,
+  HINDARI_MAKS,
   bacaManual,
+  bacaWajib,
+  bagiWajib,
+  type LevelBacaan,
   judulBawaan,
   tulisTeksSoal,
   type KunciEsai,
@@ -60,9 +66,11 @@ type SoalEditor = SoalPilihan & {
   potongTerbuka?: boolean;
   /** Pilihan yang ditandai di lembar foto/PDF (jawaban anak/kunci tertulis), -1 = tidak ada tanda. Pembanding kunci AI. */
   tandaFoto?: number;
+  /** Soal dari bacaan yang dibuat untuk hal wajib orang tua (teks baris itu). Hanya di editor. */
+  dariWajib?: string;
 };
 
-const keSoal = ({ kotakUsulan: _k, gambarBaru: _g, potongTerbuka: _p, tandaFoto: _t, ...q }: SoalEditor): SoalPilihan => q;
+const keSoal = ({ kotakUsulan: _k, gambarBaru: _g, potongTerbuka: _p, tandaFoto: _t, dariWajib: _w, ...q }: SoalEditor): SoalPilihan => q;
 /** Isian jumlah soal → bilangan bulat 0..SOAL_PER_PAKET_MAKS+ (kosong/tidak sah = 0). */
 const angkaBacaan = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 
@@ -93,7 +101,6 @@ const CONTOH_BACAAN = `Ketik, tempel, atau foto/upload bacaan di sini: cerita, a
 
 AI akan membuat soal yang jawabannya ada di bacaan ini. Anak bisa membaca bacaannya saat mengerjakan.`;
 
-type LevelBacaan = "mudah" | "sedang" | "sulit";
 
 /** Editor soal pilihan (brief 7.8): ketik bebas → rapikan (AI atau pembaca manual) → cek → simpan. */
 export function EditorPaket({
@@ -127,7 +134,9 @@ export function EditorPaket({
   const [dariBacaan, setDariBacaan] = useState(paket?.dariBacaan ?? false);
   // Jumlah soal dari bacaan: bebas (pilihan ganda + esai, total maks SOAL_PER_PAKET_MAKS), disimpan sebagai teks isian.
   const [pgBacaan, setPgBacaan] = useState("10");
-  const [levelBacaan, setLevelBacaan] = useState<LevelBacaan>("sedang");
+  const [levelBacaan, setLevelBacaan] = useState<LevelBacaan>("campuran");
+  /** Hal yang wajib ditanyakan (satu per baris), ditulis orang tua. Hanya di editor, tidak disimpan. */
+  const [wajibBacaan, setWajibBacaan] = useState("");
   const [esaiBacaan, setEsaiBacaan] = useState("0");
   const [progresBacaan, setProgresBacaan] = useState<string | null>(null);
   /** File yang tidak berisi soal (mis. halaman materi) di mode "Soal sudah ada": tawarkan dibuat soal dari bacaan. */
@@ -294,22 +303,30 @@ export function EditorPaket({
     const esai = angkaBacaan(esaiBacaan);
     if (pg + esai < 1) return setGalat("Isi jumlah soal pilihan ganda atau esai (minimal 1).");
     if (pg + esai > SOAL_PER_PAKET_MAKS) return setGalat(`Jumlah soal paling banyak ${SOAL_PER_PAKET_MAKS} per paket (sekarang ${pg + esai}). Kurangi jumlahnya, atau buat paket kedua.`);
+    const wajib = bacaWajib(wajibBacaan).map((w) => w.slice(0, WAJIB_BARIS_MAKS));
+    if (wajib.length > WAJIB_BACAAN_MAKS) return setGalat(`Yang wajib ditanyakan paling banyak ${WAJIB_BACAAN_MAKS} baris (sekarang ${wajib.length}).`);
+    if (wajib.length > pg + esai)
+      return setGalat(`Ada ${wajib.length} hal yang wajib ditanyakan, tapi jumlah soal hanya ${pg + esai}. Tambah jumlah soal, atau kurangi daftarnya.`);
     setGalat(null);
     setMerapikan(true);
     // Soal banyak dibuat per bagian (maks BACAAN_PER_BAGIAN soal), 3 bagian sekaligus, supaya cepat dan tidak habis waktu.
-    const bagian = bagiSoalBacaan(pg, esai);
-    const hasilBagian: ({ soal: SoalPilihan[]; gambarRef?: number[] } | null)[] = bagian.map(() => null);
     const labelGambar = gambarBacaan.map((g) => g.label);
+    type Hasil = { q: SoalPilihan; ref: number; wajib?: string };
     let galatPertama: unknown = null;
-    let selesai = 0;
-    if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (0/${bagian.length} bagian)`);
-    try {
+    let gagal = 0;
+    /** Satu putaran: minta `pgN` pilihan ganda + `esaiN` esai (dengan hal wajib `w`), hindari soal yang sudah ada. */
+    const putaran = async (pgN: number, esaiN: number, w: string[], hindari: string[], label: string) => {
+      const bagian = bagiSoalBacaan(pgN, esaiN);
+      const wajibBagian = bagiWajib(w, bagian);
+      const hasilBagian: (Hasil[] | null)[] = bagian.map(() => null);
+      let selesai = 0;
+      if (bagian.length > 1) setProgresBacaan(`${label} (0/${bagian.length} bagian)`);
       let berikut = 0;
       const pekerja = async () => {
         while (berikut < bagian.length) {
           const k = berikut++;
           try {
-            hasilBagian[k] = await api.soalBacaan(sesi, {
+            const h = await api.soalBacaan(sesi, {
               kelas,
               mapel: mapelAktif,
               teks: bacaan,
@@ -318,29 +335,57 @@ export function EditorPaket({
               esai: bagian[k].esai,
               ...(bagian.length > 1 ? { bagian: { ke: k + 1, dari: bagian.length } } : {}),
               ...(labelGambar.length ? { gambar: labelGambar } : {}),
+              ...(wajibBagian[k].length ? { wajib: wajibBagian[k] } : {}),
+              ...(hindari.length ? { hindari: hindari.slice(-HINDARI_MAKS).map((h) => h.slice(0, WAJIB_BARIS_MAKS)) } : {}),
             });
+            hasilBagian[k] = h.soal.map((q, i) => ({ q, ref: h.gambarRef?.[i] ?? 0, wajib: wajibBagian[k][(h.wajibRef?.[i] ?? 0) - 1] }));
           } catch (e) {
             galatPertama ??= e;
+            gagal++;
           }
           selesai++;
-          if (bagian.length > 1) setProgresBacaan(`Membuat ${pg + esai} soal… (${selesai}/${bagian.length} bagian)`);
+          if (bagian.length > 1) setProgresBacaan(`${label} (${selesai}/${bagian.length} bagian)`);
         }
       };
       await Promise.all(Array.from({ length: Math.min(3, bagian.length) }, pekerja));
-      // Pilihan ganda dulu, lalu esai; soal kembar (teks sama) dibuang.
-      const semua = hasilBagian.flatMap((h) => (h ? h.soal.map((q, i) => ({ q, ref: h.gambarRef?.[i] ?? 0 })) : []));
-      const dilihat = new Set<string>();
-      const terpilih = [...semua.filter((x) => !x.q.esai), ...semua.filter((x) => x.q.esai)].filter(({ q }) => {
-        const kunci = q.q.toLowerCase().replace(/\s+/g, " ").trim();
-        if (dilihat.has(kunci)) return false;
-        dilihat.add(kunci);
-        return true;
-      });
+      return hasilBagian.flatMap((h) => h ?? []);
+    };
+    const kunciSoal = (q: SoalPilihan) => q.q.toLowerCase().replace(/\s+/g, " ").trim();
+    /** Gabung tanpa soal kembar (teks sama). */
+    const gabung = (lama: Hasil[], baru: Hasil[]) => {
+      const dilihat = new Set(lama.map((x) => kunciSoal(x.q)));
+      return [...lama, ...baru.filter((x) => !dilihat.has(kunciSoal(x.q)) && dilihat.add(kunciSoal(x.q)))];
+    };
+    try {
+      let semua = gabung([], await putaran(pg, esai, wajib, [], `Membuat ${pg + esai} soal…`));
+      // Kurang (soal dibuang saringan/kembar, bagian gagal) atau ada hal wajib terlewat → sekali lagi minta penggantinya.
+      const hitung = () => ({ pg: semua.filter((x) => !x.q.esai).length, esai: semua.filter((x) => x.q.esai).length });
+      const terlewatDari = () => wajib.filter((w) => !semua.some((x) => x.wajib === w));
+      const awal = hitung();
+      const kurangPg = Math.max(0, pg - awal.pg);
+      const kurangEsai = Math.max(0, esai - awal.esai);
+      const lewat = terlewatDari();
+      const jatahHabis = galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis";
+      if (semua.length && !jatahHabis && (kurangPg + kurangEsai > 0 || lewat.length)) {
+        // Hal wajib terlewat butuh tempat: ditambah ke pilihan ganda (soal AI biasa yang berlebih dibuang di bawah).
+        const tambahPg = Math.max(kurangPg, lewat.length - kurangEsai);
+        semua = gabung(semua, await putaran(tambahPg, kurangEsai, lewat, semua.map((x) => x.q.q), "Melengkapi soal…"));
+      }
+      // Jumlah per jenis tidak melebihi permintaan: yang dibuang lebih dulu soal AI biasa yang paling akhir.
+      const rapikanJumlah = (daftar: Hasil[], target: number) => {
+        let lebih = daftar.length - target;
+        return [...daftar].reverse().filter((x) => (lebih > 0 && !x.wajib ? (lebih--, false) : true)).reverse();
+      };
+      const terpilih = [
+        ...rapikanJumlah(semua.filter((x) => !x.q.esai), pg),
+        ...rapikanJumlah(semua.filter((x) => x.q.esai), esai),
+      ];
       if (!terpilih.length) throw galatPertama ?? new ApiFailure("kurang_lengkap", "kurang_lengkap");
       // Soal bergambar: gambar materi dipotong otomatis dari foto/PDF yang masih ada di HP.
       // Kalau gagal dipotong, kotak pemotong dibuka supaya bisa diatur sendiri.
       const unik: SoalEditor[] = await Promise.all(
-        terpilih.map(async ({ q, ref }) => {
+        terpilih.map(async ({ q: dasar, ref, wajib: w }) => {
+          const q: SoalEditor = w ? { ...dasar, dariWajib: w } : dasar;
           const g = ref > 0 ? gambarBacaan[ref - 1] : undefined;
           const url = g ? foto[g.kotak.foto] : undefined;
           if (!g || !url) return { ...q, perluGambar: undefined };
@@ -356,13 +401,19 @@ export function EditorPaket({
       );
       setSoal(unik);
       setTeksBerubah(false);
-      const gagal = hasilBagian.filter((h) => !h).length;
       const kurang = pg + esai - unik.length;
+      // Hal wajib yang tidak ditandai di soal mana pun: diberi tahu supaya bisa ditambah sendiri atau dibuat ulang.
+      const tertanya = new Set(unik.map((q) => q.dariWajib).filter(Boolean));
+      const terlewat = wajib.filter((w) => !tertanya.has(w));
       toast(`${unik.length} soal dibuat dari bacaan. Cek dulu sebelum disimpan.`);
-      if (gagal || kurang > 0)
-        setGalat(
-          `${unik.length} dari ${pg + esai} soal berhasil dibuat${gagal ? ` (${gagal} bagian gagal${galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis" ? " karena jatah AI hari ini habis" : ""})` : ""}. Soal yang sudah ada bisa disimpan; untuk menambah, buat paket kedua.`,
+      const pesan: string[] = [];
+      if (kurang > 0)
+        pesan.push(
+          `${unik.length} dari ${pg + esai} soal berhasil dibuat${gagal && kurang > 0 ? ` (${gagal} bagian gagal${galatPertama instanceof ApiFailure && galatPertama.code === "jatah_habis" ? " karena jatah AI hari ini habis" : ""})` : ""}. Soal yang sudah ada bisa disimpan; untuk menambah, buat paket kedua.`,
         );
+      if (terlewat.length)
+        pesan.push(`Belum ketemu soal untuk ${terlewat.length === 1 ? "hal wajib ini" : `${terlewat.length} hal wajib ini`}: ${terlewat.map((w) => `"${w}"`).join(", ")}. Tekan "Buat ulang", atau tambahkan soalnya sendiri.`);
+      if (pesan.length) setGalat(pesan.join(" "));
       tampilkanCek();
     } catch (e) {
       const code = e instanceof ApiFailure ? e.code : "";
@@ -902,9 +953,28 @@ export function EditorPaket({
                 : ""}
               {angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan) > 30 ? " Soal sebanyak ini butuh 1–3 menit untuk dibuat." : ""}
             </p>
+            <div className="field">
+              <label htmlFor={`${id}-wajib`}>Yang wajib ditanyakan (boleh kosong)</label>
+              <textarea
+                id={`${id}-wajib`}
+                className="input"
+                rows={4}
+                placeholder={"Satu hal per baris, misalnya:\nKegunaan simpul pangkal\nApa beda simpul mati dan simpul hidup?"}
+                aria-describedby={`${id}-wajib-catatan`}
+                value={wajibBacaan}
+                onChange={(e) => setWajibBacaan(e.target.value)}
+              />
+              <span id={`${id}-wajib-catatan`} className="pv-note">
+                {bacaWajib(wajibBacaan).length
+                  ? `${bacaWajib(wajibBacaan).length} hal ini pasti ditanyakan (satu soal per baris); sisanya ${Math.max(0, angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan) - bacaWajib(wajibBacaan).length)} soal dibuat AI dari bacaan.`
+                  : "Tulis topik atau pertanyaan yang harus ada, satu per baris. AI membuat satu soal untuk tiap baris, sisanya soal lain dari bacaan."}
+              </span>
+            </div>
             <Segment
               label="Tingkat soal"
+              columns={2}
               options={[
+                { value: "campuran", label: "Campuran" },
                 { value: "mudah", label: "Mudah" },
                 { value: "sedang", label: "Sedang" },
                 { value: "sulit", label: "Sulit" },
@@ -943,6 +1013,7 @@ export function EditorPaket({
           </div>
           <p className="pv-note">
             {dariBacaan && "Soal dibuat AI dari bacaan. Periksa apakah kunci jawabannya sesuai bacaan. "}
+            {soal.some((q) => q.dariWajib) && `${soal.filter((q) => q.dariWajib).length} soal dibuat dari daftar wajib Anda (bertanda ★ dan garis oranye). `}
             Ketuk pilihan untuk menjadikannya kunci jawaban.
             {soal.some((q) => q.esai) && " Soal esai dinilai benar kalau semua poin wajib ada di jawaban anak (kata boleh beda) dan tidak ada fakta yang keliru."}
           </p>
@@ -959,7 +1030,10 @@ export function EditorPaket({
           </label>
           <ol className="pv">
             {soal.map((q, i) => (
-              <li key={`${i}-${q.q}`} className={q.keyGuessed || (q.perluGambar && !adaGambar(q)) ? "pv-q warn" : "pv-q"}>
+              <li
+                key={`${i}-${q.q}`}
+                className={`pv-q${q.keyGuessed || (q.perluGambar && !adaGambar(q)) ? " warn" : ""}${q.dariWajib ? " wajib" : ""}`}
+              >
                 {q.stimulus !== undefined && q.stimulus !== soal[i - 1]?.stimulus && (
                   <div className="field stimulus-edit">
                     <label htmlFor={`${id}-stim-${i}`}>
@@ -1001,6 +1075,7 @@ export function EditorPaket({
                 {q.stimulus !== undefined && q.stimulus === soal[i - 1]?.stimulus && (
                   <span className="pv-note">Memakai teks bersama di atas.</span>
                 )}
+                {q.dariWajib && <span className="tag-wajib">★ Permintaan Anda: {q.dariWajib}</span>}
                 <div className="pv-q-soal">
                   {i + 1}. <TeksKaya teks={q.q} />
                 </div>

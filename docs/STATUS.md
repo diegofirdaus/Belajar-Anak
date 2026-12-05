@@ -185,6 +185,17 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
+## Soal dari bacaan: "Yang wajib ditanyakan" + tingkat Campuran — SELESAI, dicoba pemilik (fitur ok), dirilis lewat PR ke main
+
+Permintaan ibu: (1) ibu menulis hal yang harus ada di soal, sisanya dibuat AI; (2) soal campuran mudah/sedang/sulit.
+
+- Editor mode bacaan: kolom "Yang wajib ditanyakan (boleh kosong)", satu topik/pertanyaan per baris (`bacaWajib` membuang nomor/tanda baris; maks `WAJIB_BACAAN_MAKS` = 100 baris (sama dengan batas soal per paket), 300 karakter). Hanya di editor, tidak disimpan di paket.
+- `bagiWajib` membagi hal wajib ke bagian-bagian soal (tiap hal tepat sekali, ke bagian dengan sisa tempat terbanyak). `soal-bacaan` menerima `wajib` (≤ n); prompt: tepat satu soal per hal wajib, sisanya soal buatan AI; hal wajib yang tidak dibahas bacaan tetap dibuat, dengan catatan di penjelasan.
+- Tingkat soal: `LEVEL_BACAAN` = campuran (bawaan) / mudah / sedang / sulit. Campuran = ±sepertiga tiap tingkat, urut mudah → sulit, effort tinggi seperti sulit. Tombol tingkat jadi grid 2×2.
+- Soal untuk hal wajib ditandai: AI mengisi `wajibRef` (nomor hal wajib di bagian itu, 0 = soal buatan AI); editor memberi label "★ Permintaan Anda: …" + garis oranye di kartu, ringkasan jumlahnya di atas "Cek dulu", dan memberi tahu hal wajib yang belum ada soalnya. Tanda hanya di editor (tidak disimpan).
+- Soal kurang (dibuang saringan/kembar, bagian gagal) atau hal wajib terlewat → editor otomatis minta sekali lagi ("Melengkapi soal…") dengan `hindari` (teks soal yang sudah ada, maks 100) + hal wajib yang terlewat; jumlah akhir dirapikan ke permintaan (yang dibuang soal AI biasa paling akhir). Pesan "x dari y" hanya kalau masih kurang setelah itu. Butuh 1 jatah AI tambahan per bagian yang diminta ulang.
+- Uji: `wajib-test.ts`, `api17` (wajib, campuran, validasi), `wajib-ui-test.js`.
+
 ## Gambar soal terbalik/miring bisa diputar — SELESAI, dirilis lewat PR ke main atas permintaan pemilik (belum dicoba di preview)
 
 Feedback ibu: potongan gambar dari bacaan terbalik (halaman difoto dengan buku terbalik; AI tetap bisa membaca teksnya).
