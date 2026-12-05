@@ -40,6 +40,14 @@ const BACAAN = 'Fotosintesis\n\nTumbuhan hijau membuat makanannya sendiri melalu
     ok((await p.getByText(`Wajib: ${w}?`).count()) === 1, `soal untuk hal wajib: ${w}`);
   }
   ok((await p.getByText('Menurut bacaan, soal 4?').count()) === 1, 'sisanya soal buatan AI');
+  // Banyak soal dari ibu (25 baris, total 30 soal → 3 bagian): semua tetap dibuat, sisanya AI.
+  await p.getByLabel('Yang wajib ditanyakan (boleh kosong)').fill(Array.from({ length: 25 }, (_, i) => `${i + 1}. Pertanyaan ibu nomor ${i + 1}`).join('\n'));
+  await p.getByLabel('Soal pilihan ganda').fill('30');
+  ok((await p.locator(`[id$="-wajib-catatan"]`).innerText()).includes('25 hal ini pasti ditanyakan') && (await p.locator(`[id$="-wajib-catatan"]`).innerText()).includes('sisanya 5 soal'), 'catatan: 25 dari ibu, 5 dari AI');
+  await p.getByRole('button', { name: 'Buat ulang soal dari bacaan' }).click();
+  await p.locator('.toast', { hasText: /^30 soal dibuat dari bacaan/ }).waitFor();
+  const dariIbu = await p.locator('.cek-dulu, body').first().evaluate(() => [...document.body.innerText.matchAll(/Wajib: Pertanyaan ibu nomor (\d+)\?/g)].map((m) => m[1]));
+  ok(new Set(dariIbu).size === 25, '25 soal dari ibu semuanya dibuat (tersebar ke beberapa bagian)', dariIbu.length);
   await p.locator('.seg', { hasText: 'Campuran' }).scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${out}/wajib-editor.png`, fullPage: false });
   ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'editor: tanpa geser horizontal');

@@ -198,7 +198,7 @@ export function bagiSoalBacaan(pg: number, esai: number): { pg: number; esai: nu
 }
 
 /** Hal yang WAJIB ditanyakan (ditulis orang tua, satu per baris): batas jumlah dan panjang tiap baris. */
-export const WAJIB_BACAAN_MAKS = 30;
+export const WAJIB_BACAAN_MAKS = SOAL_PER_PAKET_MAKS;
 export const WAJIB_BARIS_MAKS = 300;
 export const LEVEL_BACAAN = ["campuran", "mudah", "sedang", "sulit"] as const;
 export type LevelBacaan = (typeof LEVEL_BACAAN)[number];

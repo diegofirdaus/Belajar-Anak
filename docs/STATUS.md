@@ -189,7 +189,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 
 Permintaan ibu: (1) ibu menulis hal yang harus ada di soal, sisanya dibuat AI; (2) soal campuran mudah/sedang/sulit.
 
-- Editor mode bacaan: kolom "Yang wajib ditanyakan (boleh kosong)", satu topik/pertanyaan per baris (`bacaWajib` membuang nomor/tanda baris; maks `WAJIB_BACAAN_MAKS` 30 baris, 300 karakter). Hanya di editor, tidak disimpan di paket.
+- Editor mode bacaan: kolom "Yang wajib ditanyakan (boleh kosong)", satu topik/pertanyaan per baris (`bacaWajib` membuang nomor/tanda baris; maks `WAJIB_BACAAN_MAKS` = 100 baris (sama dengan batas soal per paket), 300 karakter). Hanya di editor, tidak disimpan di paket.
 - `bagiWajib` membagi hal wajib ke bagian-bagian soal (tiap hal tepat sekali, ke bagian dengan sisa tempat terbanyak). `soal-bacaan` menerima `wajib` (≤ n); prompt: tepat satu soal per hal wajib, sisanya soal buatan AI; hal wajib yang tidak dibahas bacaan tetap dibuat, dengan catatan di penjelasan.
 - Tingkat soal: `LEVEL_BACAAN` = campuran (bawaan) / mudah / sedang / sulit. Campuran = ±sepertiga tiap tingkat, urut mudah → sulit, effort tinggi seperti sulit. Tombol tingkat jadi grid 2×2.
 - Uji: `wajib-test.ts`, `api17` (wajib, campuran, validasi), `wajib-ui-test.js`.
