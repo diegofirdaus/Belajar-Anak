@@ -93,6 +93,17 @@ export function saringRapikan(mentah: unknown): SoalPilihan[] {
   return saringDenganKotak(mentah, 0).map((x) => x.soal);
 }
 
+/** Seperti `saringRapikan`, ditambah indeks item AI asal tiap soal yang lolos (untuk data tambahan per soal). */
+export function saringRapikanDenganIndeks(mentah: unknown[]): { soal: SoalPilihan; indeks: number }[] {
+  const hasil: { soal: SoalPilihan; indeks: number }[] = [];
+  mentah.forEach((item, indeks) => {
+    if (indeks >= SOAL_PER_PAKET_MAKS) return;
+    const h = soalPilihanSchema.safeParse(dariAi(item));
+    if (h.success) hasil.push({ soal: h.data, indeks });
+  });
+  return hasil;
+}
+
 /** Hasil merapikan + daftar soal yang dilewati. */
 export function saringRapikanLaporan(mentah: unknown): { soal: SoalPilihan[]; dilewati: string[] } {
   const r = saringDenganLaporan(mentah, 0);

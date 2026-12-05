@@ -29,9 +29,15 @@ let b = terakhir();
 ok(r.status === 200 && r.body.teks.includes('Fotosintesis') && r.body.teks.includes('(pdf)'), 'salin bacaan dari PDF', r.body);
 ok(b.model === 'claude-sonnet-5-5' && b.messages[0].content[0].type === 'document' && prompt(b).includes('Huruf Arab') && prompt(b).includes('jangan ikut disalin'), 'salin PDF: blok dokumen, aturan huruf Arab, tanpa soal latihan');
 r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', gambar: [fotoBesar, fotoBesar] }, sesi);
+ok(prompt(terakhir()).includes('Materi berbentuk TABEL') && prompt(terakhir()).includes('[gambar:') && prompt(terakhir()).includes('Abaikan coretan'), 'salin bacaan: tabel bergambar disalin, coretan diabaikan');
 ok(r.status === 200 && r.body.teks.includes('(2 foto)') && prompt(terakhir()).includes('2 foto di atas'), 'salin bacaan dari 2 foto');
 r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', gambar: [{ media_type: 'image/jpeg', data: Buffer.alloc(200, 1).toString('base64') }] }, sesi);
 ok(r.status === 502 && r.body.error === 'kurang_lengkap', 'foto tanpa bacaan: kurang_lengkap', r.body);
+r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'Seni Budaya', gambar: [fotoBesar] }, sesi);
+ok(prompt(terakhir()).includes('"gambar": daftar gambar') && terakhir().output_config.format.schema.required.includes('gambar'), 'salin bacaan: AI diminta mendaftar gambar materi');
+ok(r.status === 200 && r.body.gambar?.length === 2 && r.body.gambar[0].label === 'Simpul hidup' && r.body.gambar[0].kotak.foto === 0 && Math.abs(r.body.gambar[0].kotak.x1 - 0.1) < 1e-9 && Math.abs(r.body.gambar[1].kotak.y2 - 0.5) < 1e-9, 'gambar materi: label + kotak 0-1, foto di luar jumlah dibuang', r.body?.gambar);
+r = await post('/api/admin/salin-bacaan', A.token, { kelas: 5, mapel: 'IPAS', gambar: [fotoBesar] }, sesi);
+ok(r.status === 200 && Array.isArray(r.body.gambar) && r.body.gambar.length === 0, 'bacaan tanpa gambar: daftar gambar kosong');
 
 // ---------- Soal dari bacaan ----------
 const soalBacaan = (x) => post('/api/admin/soal-bacaan', A.token, { kelas: 5, mapel: 'IPAS', teks: BACAAN, n: 10, level: 'sedang', esai: 2, ...x }, sesi);
@@ -54,6 +60,13 @@ r = await soalBacaan({ n: 10, esai: 2, bagian: { ke: 2, dari: 4 } });
 b = terakhir();
 ok(r.status === 200 && prompt(b).includes('Ini kelompok ke-2') && prompt(b).includes('4 kelompok'), 'bagian ke-2 dari 4: AI diminta memusatkan pada bagian bacaan itu');
 ok((await soalBacaan({ bagian: { ke: 5, dari: 4 } })).status === 400, 'bagian di luar jumlah ditolak');
+r = await soalBacaan({ n: 5, esai: 0, gambar: ['Simpul hidup', 'Ikatan palang'] });
+b = terakhir();
+ok(prompt(b).includes('Gambar materi yang tersedia') && prompt(b).includes('  2. Ikatan palang') && prompt(b).includes('Jangan menyebut label gambar') && b.output_config.format.schema.properties.soal.items.required.includes('gambarRef'), 'soal bacaan bergambar: daftar gambar & aturan di prompt');
+ok(r.status === 200 && JSON.stringify(r.body.gambarRef) === '[1,2,0,0,0]' && r.body.soal[0].perluGambar === true && !r.body.soal[2].perluGambar, 'gambarRef per soal (nomor tak dikenal → 0), soal bergambar ditandai', r.body?.gambarRef);
+r = await soalBacaan({ n: 5, esai: 0 });
+ok(r.status === 200 && !prompt(terakhir()).includes('Gambar materi yang tersedia') && r.body.gambarRef.every((x) => x === 0), 'tanpa gambar: tidak ada soal bergambar');
+ok((await soalBacaan({ gambar: Array(41).fill('x') })).status === 400, 'daftar gambar terlalu panjang ditolak');
 r = await soalBacaan({ teks: BACAAN + ' rusak' });
 ok(r.status === 502, 'balasan rusak: gagal dengan pesan');
 

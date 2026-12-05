@@ -1,5 +1,9 @@
 import { MAPEL, jenjangOf } from "@/lib/kelas";
-import { TEKS_ADMIN_MAKS, bacaFotoSchema } from "@/lib/soalPilihan";
+import { kotakDariAi } from "@/lib/gambarSoal";
+import { GAMBAR_BACAAN_MAKS, GAMBAR_LABEL_MAKS, TEKS_ADMIN_MAKS, bacaFotoSchema } from "@/lib/soalPilihan";
+
+/** Nomor halaman PDF terbesar yang diterima untuk letak gambar. */
+const HALAMAN_PDF_MAKS = 500;
 import { requireAdmin } from "@/lib/server/admin";
 import { MODEL_BACA_FOTO, aiTersedia, mintaJson } from "@/lib/server/ai/claude";
 import { SKEMA_SALIN_BACAAN, promptSalinBacaan } from "@/lib/server/ai/prompt";
@@ -36,11 +40,19 @@ export function POST(req: Request) {
         maksToken: 32_000,
         waktuMaks: 240_000,
       });
-      const mentah = (hasil.data as { teks?: unknown } | null)?.teks;
-      const teks = typeof mentah === "string" ? mentah.trim().slice(0, TEKS_ADMIN_MAKS) : "";
+      const data = (hasil.data ?? {}) as { teks?: unknown; gambar?: unknown };
+      const teks = typeof data.teks === "string" ? data.teks.trim().slice(0, TEKS_ADMIN_MAKS) : "";
+      // Gambar materi (letak di foto/halaman PDF) untuk soal bergambar; dipotong di HP, foto tidak disimpan.
+      const gambar = (Array.isArray(data.gambar) ? data.gambar : [])
+        .flatMap((g) => {
+          const label = g && typeof g === "object" && typeof (g as { label?: unknown }).label === "string" ? (g as { label: string }).label.trim().slice(0, GAMBAR_LABEL_MAKS) : "";
+          const kotak = kotakDariAi(g, p.pdf ? HALAMAN_PDF_MAKS : (p.gambar?.length ?? 0));
+          return label && kotak ? [{ label, kotak }] : [];
+        })
+        .slice(0, GAMBAR_BACAAN_MAKS);
       await catatAi(familyId, { jenis: "salin_bacaan", model: hasil.model, hasil: teks ? "ok" : "kurang_lengkap", pemakaian: hasil.pemakaian });
       if (!teks) throw new ApiError("kurang_lengkap", `Tidak ada bacaan yang terbaca dari ${p.pdf ? "PDF" : "foto"}.`);
-      return json({ teks });
+      return json({ teks, gambar });
     } catch (e) {
       await kembalikanJatahRapikan(familyId, tanggal);
       if (e instanceof ApiError && e.ai) {
