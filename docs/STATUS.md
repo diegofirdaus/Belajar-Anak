@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Gagal simpan tidak terlihat di HP — di `pengembangan`, BELUM dicoba pemilik
+## Gagal simpan tidak terlihat di HP — SELESAI, regresi penuh lulus, dirilis lewat PR ke main
 
 Laporan ibu (Android): mode "Soal sudah ada", tombol Simpan seperti tidak bereaksi. Penyebab pasti tidak terlihat (log Vercel tidak bisa diakses); yang pasti: alasan gagal simpan ditulis di `.form-msg` atas (dekat kolom Soal), jauh dari tombol di bawah. Pemicu paling mungkin: kotak pemotong gambar yang terbuka otomatis setelah baca foto.
 
