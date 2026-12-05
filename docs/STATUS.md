@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Batas paket soal pilihan 100 → 1000 — di `pengembangan`
+## Batas paket soal pilihan 100 → 1000 — SELESAI, regresi penuh lulus, dirilis lewat PR ke main
 
 Ibu mencapai batas 100 paket ("Belum tersimpan. Maksimal 100 paket soal pilihan.") — itulah penyebab "tidak bisa simpan" di Android.
 
