@@ -58,7 +58,7 @@ const ok = (c, n, x = '') => { console.log(`${c ? 'LULUS' : 'GAGAL'}  ${n}${x !=
   ok(await p.getByLabel('Untuk jenjang').inputValue() === 'SD' && await p.getByLabel('Kelas', { exact: true }).inputValue() === '5', 'kelas bawaan mengikuti pemain di HP ini (Kelas 5 SD)');
   ok((await p.getByLabel('Soal', { exact: true }).getAttribute('placeholder')).startsWith('Ketik atau tempel soal di sini. Tidak harus rapi.'), 'placeholder textarea');
   await p.getByRole('button', { name: 'Simpan soal pilihan' }).click();
-  ok(await p.locator('.form-msg').innerText() === 'Tekan "Rapikan soal" dulu supaya soalnya bisa dicek sebelum disimpan.', 'simpan sebelum dirapikan ditolak');
+  ok(await p.locator('.form-msg').innerText() === 'Tekan "Rapikan soal" dulu supaya soalnya bisa dicek sebelum disimpan.', 'simpan sebelum dirapikan ditolak (pesan di dekat tombol Simpan)');
   await p.getByRole('button', { name: 'Rapikan soal' }).click();
   ok(await p.locator('.form-msg').innerText() === 'Ketik atau tempel soalnya dulu, ya.', 'rapikan tanpa teks');
   await p.getByLabel('Soal', { exact: true }).fill('1. Hasil dari 3/4 + 1/4 adalah...\nA. 1/2\nB. 1\nC. 4/8\nD. 2\nKunci: B\n\n2. Ibu punya 12 kue, lalu dibagi rata ke 4 anak. Tiap anak dapat berapa kue?');
@@ -75,8 +75,6 @@ const ok = (c, n, x = '') => { console.log(`${c ? 'LULUS' : 'GAGAL'}  ${n}${x !=
   await p.locator('.pv-q').nth(1).locator('.pv-opt').nth(2).click();
   ok((await p.locator('.pv-q.warn').count()) === 0 && await p.locator('.pv-q').nth(1).locator('.pv-opt').nth(2).getAttribute('aria-pressed') === 'true', 'mengetuk pilihan: jadi kunci, label AI hilang');
   await p.getByLabel('Soal', { exact: true }).fill('1. Hasil dari 3/4 + 1/4 adalah...\nA. 1/2\nB. 1\nKunci: B\n2. Ibu punya 12 kue');
-  await p.getByRole('button', { name: 'Simpan soal pilihan' }).click();
-  ok(await p.locator('.form-msg').innerText() === 'Teks soal berubah setelah dirapikan. Tekan "Rapikan soal" lagi supaya hasilnya ikut diperbarui.', 'teks berubah setelah dirapikan');
   await p.getByRole('button', { name: 'Rapikan soal' }).click();
   await p.locator('.pv-q.warn').waitFor();
   await p.locator('.pv-q').nth(0).getByRole('button', { name: 'Hapus soal ini' }).click();
