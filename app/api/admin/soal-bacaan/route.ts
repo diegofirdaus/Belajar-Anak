@@ -29,7 +29,7 @@ export function POST(req: Request) {
     try {
       const hasil = await mintaJson({
         model: MODEL_SOAL(),
-        effort: p.level === "sulit" ? EFFORT_SULIT() : undefined,
+        effort: p.level === "sulit" || p.level === "campuran" ? EFFORT_SULIT() : undefined,
         prompt: promptSoalBacaan({ ...p, untuk: "orang tua" }),
         skema: SKEMA_SOAL_BACAAN,
         waktuMaks: 110_000,

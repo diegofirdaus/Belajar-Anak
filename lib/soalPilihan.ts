@@ -197,6 +197,38 @@ export function bagiSoalBacaan(pg: number, esai: number): { pg: number; esai: nu
   }
 }
 
+/** Hal yang WAJIB ditanyakan (ditulis orang tua, satu per baris): batas jumlah dan panjang tiap baris. */
+export const WAJIB_BACAAN_MAKS = 30;
+export const WAJIB_BARIS_MAKS = 300;
+export const LEVEL_BACAAN = ["campuran", "mudah", "sedang", "sulit"] as const;
+export type LevelBacaan = (typeof LEVEL_BACAAN)[number];
+
+/** Teks "yang wajib ditanyakan" → daftar poin (nomor/tanda baris dibuang, baris kosong dilewati). */
+export const bacaWajib = (teks: string): string[] =>
+  teks
+    .split("\n")
+    .map((b) => b.replace(/^\s*(?:\d{1,3}[.)]|[-•*])\s*/, "").trim())
+    .filter(Boolean);
+
+/**
+ * Bagi poin wajib ke bagian-bagian soal: tiap poin ke bagian yang sisa tempatnya paling banyak,
+ * supaya tiap poin ditanyakan tepat sekali dan tidak ada bagian yang kelebihan.
+ */
+export function bagiWajib(wajib: string[], bagian: { pg: number; esai: number }[]): string[][] {
+  const hasil = bagian.map(() => [] as string[]);
+  for (const w of wajib) {
+    let k = -1;
+    let sisa = 0;
+    bagian.forEach((b, j) => {
+      const s = b.pg + b.esai - hasil[j].length;
+      if (s > sisa) [k, sisa] = [j, s];
+    });
+    if (k < 0) break;
+    hasil[k].push(w);
+  }
+  return hasil;
+}
+
 export const soalBacaanSchema = z
   .object({
     kelas: z.number().int().min(1).max(12),
@@ -212,15 +244,18 @@ export const soalBacaanSchema = z
       ),
     /** Jumlah soal satu bagian (orang tua bebas memilih total; editor membaginya per bagian). */
     n: z.number().int().min(1).max(BACAAN_PER_BAGIAN),
-    level: z.enum(["mudah", "sedang", "sulit"]),
+    level: z.enum(LEVEL_BACAAN),
     esai: z.number().int().min(0).max(BACAAN_PER_BAGIAN),
+    /** Hal yang wajib ditanyakan di bagian ini (dari orang tua); maksimal sebanyak jumlah soal bagian. */
+    wajib: z.array(z.string().trim().min(1).max(WAJIB_BARIS_MAKS)).max(BACAAN_PER_BAGIAN).optional(),
     /** Bagian ke berapa dari berapa (soal banyak): AI memusatkan soal pada bagian bacaan itu supaya tidak berulang. */
     bagian: z.object({ ke: z.number().int().min(1), dari: z.number().int().min(1).max(20) }).strict().refine((b) => b.ke <= b.dari).optional(),
     /** Label gambar materi dari foto/PDF bacaan (untuk soal bergambar). */
     gambar: z.array(z.string().trim().min(1).max(GAMBAR_LABEL_MAKS)).max(GAMBAR_BACAAN_MAKS).optional(),
   })
   .strict()
-  .refine((p) => p.esai <= p.n, "Jumlah soal esai lebih banyak dari jumlah soal.");
+  .refine((p) => p.esai <= p.n, "Jumlah soal esai lebih banyak dari jumlah soal.")
+  .refine((p) => (p.wajib?.length ?? 0) <= p.n, "Hal yang wajib ditanyakan lebih banyak dari jumlah soal.");
 
 export const pinSchema = z.object({ pin: z.string().regex(/^\d{4}$/, "PIN harus 4 angka.") }).strict();
 

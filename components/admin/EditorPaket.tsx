@@ -28,7 +28,12 @@ import {
   POIN_WAJIB_MAKS,
   TEKS_ADMIN_MAKS,
   GAMBAR_BACAAN_MAKS,
+  WAJIB_BACAAN_MAKS,
+  WAJIB_BARIS_MAKS,
   bacaManual,
+  bacaWajib,
+  bagiWajib,
+  type LevelBacaan,
   judulBawaan,
   tulisTeksSoal,
   type KunciEsai,
@@ -93,7 +98,6 @@ const CONTOH_BACAAN = `Ketik, tempel, atau foto/upload bacaan di sini: cerita, a
 
 AI akan membuat soal yang jawabannya ada di bacaan ini. Anak bisa membaca bacaannya saat mengerjakan.`;
 
-type LevelBacaan = "mudah" | "sedang" | "sulit";
 
 /** Editor soal pilihan (brief 7.8): ketik bebas → rapikan (AI atau pembaca manual) → cek → simpan. */
 export function EditorPaket({
@@ -127,7 +131,9 @@ export function EditorPaket({
   const [dariBacaan, setDariBacaan] = useState(paket?.dariBacaan ?? false);
   // Jumlah soal dari bacaan: bebas (pilihan ganda + esai, total maks SOAL_PER_PAKET_MAKS), disimpan sebagai teks isian.
   const [pgBacaan, setPgBacaan] = useState("10");
-  const [levelBacaan, setLevelBacaan] = useState<LevelBacaan>("sedang");
+  const [levelBacaan, setLevelBacaan] = useState<LevelBacaan>("campuran");
+  /** Hal yang wajib ditanyakan (satu per baris), ditulis orang tua. Hanya di editor, tidak disimpan. */
+  const [wajibBacaan, setWajibBacaan] = useState("");
   const [esaiBacaan, setEsaiBacaan] = useState("0");
   const [progresBacaan, setProgresBacaan] = useState<string | null>(null);
   /** File yang tidak berisi soal (mis. halaman materi) di mode "Soal sudah ada": tawarkan dibuat soal dari bacaan. */
@@ -294,10 +300,15 @@ export function EditorPaket({
     const esai = angkaBacaan(esaiBacaan);
     if (pg + esai < 1) return setGalat("Isi jumlah soal pilihan ganda atau esai (minimal 1).");
     if (pg + esai > SOAL_PER_PAKET_MAKS) return setGalat(`Jumlah soal paling banyak ${SOAL_PER_PAKET_MAKS} per paket (sekarang ${pg + esai}). Kurangi jumlahnya, atau buat paket kedua.`);
+    const wajib = bacaWajib(wajibBacaan).map((w) => w.slice(0, WAJIB_BARIS_MAKS));
+    if (wajib.length > WAJIB_BACAAN_MAKS) return setGalat(`Yang wajib ditanyakan paling banyak ${WAJIB_BACAAN_MAKS} baris (sekarang ${wajib.length}).`);
+    if (wajib.length > pg + esai)
+      return setGalat(`Ada ${wajib.length} hal yang wajib ditanyakan, tapi jumlah soal hanya ${pg + esai}. Tambah jumlah soal, atau kurangi daftarnya.`);
     setGalat(null);
     setMerapikan(true);
     // Soal banyak dibuat per bagian (maks BACAAN_PER_BAGIAN soal), 3 bagian sekaligus, supaya cepat dan tidak habis waktu.
     const bagian = bagiSoalBacaan(pg, esai);
+    const wajibBagian = bagiWajib(wajib, bagian);
     const hasilBagian: ({ soal: SoalPilihan[]; gambarRef?: number[] } | null)[] = bagian.map(() => null);
     const labelGambar = gambarBacaan.map((g) => g.label);
     let galatPertama: unknown = null;
@@ -318,6 +329,7 @@ export function EditorPaket({
               esai: bagian[k].esai,
               ...(bagian.length > 1 ? { bagian: { ke: k + 1, dari: bagian.length } } : {}),
               ...(labelGambar.length ? { gambar: labelGambar } : {}),
+              ...(wajibBagian[k].length ? { wajib: wajibBagian[k] } : {}),
             });
           } catch (e) {
             galatPertama ??= e;
@@ -902,9 +914,28 @@ export function EditorPaket({
                 : ""}
               {angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan) > 30 ? " Soal sebanyak ini butuh 1–3 menit untuk dibuat." : ""}
             </p>
+            <div className="field">
+              <label htmlFor={`${id}-wajib`}>Yang wajib ditanyakan (boleh kosong)</label>
+              <textarea
+                id={`${id}-wajib`}
+                className="input"
+                rows={4}
+                placeholder={"Satu hal per baris, misalnya:\nKegunaan simpul pangkal\nApa beda simpul mati dan simpul hidup?"}
+                aria-describedby={`${id}-wajib-catatan`}
+                value={wajibBacaan}
+                onChange={(e) => setWajibBacaan(e.target.value)}
+              />
+              <span id={`${id}-wajib-catatan`} className="pv-note">
+                {bacaWajib(wajibBacaan).length
+                  ? `${bacaWajib(wajibBacaan).length} hal ini pasti ditanyakan (satu soal per baris); sisanya ${Math.max(0, angkaBacaan(pgBacaan) + angkaBacaan(esaiBacaan) - bacaWajib(wajibBacaan).length)} soal dibuat AI dari bacaan.`
+                  : "Tulis topik atau pertanyaan yang harus ada, satu per baris. AI membuat satu soal untuk tiap baris, sisanya soal lain dari bacaan."}
+              </span>
+            </div>
             <Segment
               label="Tingkat soal"
+              columns={2}
               options={[
+                { value: "campuran", label: "Campuran" },
                 { value: "mudah", label: "Mudah" },
                 { value: "sedang", label: "Sedang" },
                 { value: "sulit", label: "Sulit" },

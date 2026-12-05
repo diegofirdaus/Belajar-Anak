@@ -67,6 +67,14 @@ ok(r.status === 200 && JSON.stringify(r.body.gambarRef) === '[1,2,0,0,0]' && r.b
 r = await soalBacaan({ n: 5, esai: 0 });
 ok(r.status === 200 && !prompt(terakhir()).includes('Gambar materi yang tersedia') && r.body.gambarRef.every((x) => x === 0), 'tanpa gambar: tidak ada soal bergambar');
 ok((await soalBacaan({ gambar: Array(41).fill('x') })).status === 400, 'daftar gambar terlalu panjang ditolak');
+r = await soalBacaan({ n: 5, esai: 1, level: 'campuran', wajib: ['Fungsi klorofil', 'Apa hasil fotosintesis?'] });
+b = terakhir();
+ok(r.status === 200 && prompt(b).includes('MEWAJIBKAN') && prompt(b).includes('<<<\n1. Fungsi klorofil\n2. Apa hasil fotosintesis?\n>>>') && prompt(b).includes('TEPAT SATU soal') && prompt(b).includes('Sisanya (3 soal)') && prompt(b).includes('kecuali hal wajib'), 'hal wajib dari orang tua masuk prompt (satu soal per hal, sisanya buatan AI)');
+ok(r.body.soal[0].q === 'Wajib: Fungsi klorofil?' && r.body.soal[1].q === 'Wajib: Apa hasil fotosintesis?', 'soal untuk hal wajib dibuat', r.body.soal.map((q) => q.q).join(' | '));
+ok(prompt(b).includes('CAMPURAN: kira-kira sepertiga soal mudah') && prompt(b).includes('Urutkan dari yang mudah ke yang sulit') && b.output_config.effort === 'high', 'level campuran: mudah+sedang+sulit, effort high');
+r = await soalBacaan({ n: 5, esai: 0 });
+ok(!prompt(terakhir()).includes('MEWAJIBKAN') && !prompt(terakhir()).includes('kecuali hal wajib'), 'tanpa hal wajib: aturan biasa');
+ok((await soalBacaan({ n: 2, esai: 0, wajib: ['a', 'b', 'c'] })).status === 400 && (await soalBacaan({ wajib: ['x'.repeat(301)] })).status === 400 && (await soalBacaan({ level: 'acak' })).status === 400, 'hal wajib > jumlah soal / terlalu panjang / level tak dikenal ditolak');
 r = await soalBacaan({ teks: BACAAN + ' rusak' });
 ok(r.status === 502, 'balasan rusak: gagal dengan pesan');
 

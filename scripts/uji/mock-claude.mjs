@@ -65,8 +65,10 @@ http.createServer((req, res) => {
       // Ada daftar gambar materi → dua soal pertama bergambar (gambarRef 1 dan 2), satu lagi nomor tak dikenal (99 → 0).
       const adaGambar = prompt.includes('Gambar materi yang tersedia');
       const ref = (i) => (adaGambar ? ([1, 2, 99][i] ?? 0) : 0);
+      // Hal wajib dari orang tua: soal pertama-tama menanyakan tiap hal itu.
+      const wajib = prompt.includes('MEWAJIBKAN') ? prompt.split('MEWAJIBKAN')[1].split('<<<\n')[1].split('\n>>>')[0].split('\n').map((x) => x.replace(/^\d+\. /, '')) : [];
       return pesan(JSON.stringify({ soal: Array.from({ length: n }, (_, i) => i < n - nEsai
-        ? { gambarRef: ref(i), jenis: 'pilihan', q: ref(i) ? `Perhatikan gambar! Nama simpul ${tag}${i + 1} adalah ....` : `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
+        ? { gambarRef: ref(i), jenis: 'pilihan', q: wajib[i] ? `Wajib: ${wajib[i].replace(/\?$/, '')}?` : ref(i) ? `Perhatikan gambar! Nama simpul ${tag}${i + 1} adalah ....` : `Menurut bacaan, soal ${tag}${i + 1}?`, options: [`Benar ${i + 1}`, `Salah A${i}`, `Salah B${i}`, `Salah C${i}`], answer: 0, explain: 'Lihat paragraf kedua.', keyGuessed: true, optionsAdded: true, contohJawaban: '', poinWajib: [], poinPelengkap: [] }
         : { jenis: 'esai', q: `Jelaskan isi bacaan ${tag}${i + 1}!`, options: [], answer: 0, explain: 'Ringkas isinya.', keyGuessed: true, optionsAdded: false, contohJawaban: 'Tumbuhan membuat makanan sendiri.', poinWajib: ['Tumbuhan membuat makanan sendiri'], poinPelengkap: [] }) }));
     }
     if (prompt.includes('batasapi')) return kirim(400, { type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.' } });
