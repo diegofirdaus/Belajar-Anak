@@ -12,7 +12,8 @@ export const SOAL_PER_PAKET_MAKS = 100;
 /** Soal pilihan orang tua boleh punya sampai 5 pilihan (A–E), seperti banyak buku/LKS SMP-SMA. */
 export const PILIHAN_MAKS = 5;
 export const HURUF_PILIHAN = "ABCDE";
-export const PAKET_MAKS = 100;
+/** Batas paket soal pilihan per keluarga (daftar admin hanya memuat ringkasan, isi diambil saat dibuka). */
+export const PAKET_MAKS = 1000;
 
 /** Batas soal esai (STATUS "BERIKUTNYA" no. 2). */
 export const ESAI_JAWABAN_MAKS = 500;
@@ -318,6 +319,8 @@ export function bacaManual(teksAsli: string): { soal: SoalPilihan[]; galat: stri
 
 /** Yang dilihat anak tentang satu paket: tanpa soal dan kunci. */
 export type PaketRingkas = { id: string; title: string; subject: string; n: number };
+/** Baris daftar paket di mode admin (tanpa bacaan dan soal, supaya ringan walau paketnya ratusan). */
+export type PaketDaftar = { id: string; title: string; kelas: number; subject: string; n: number; updatedAt: string };
 
 /** "Buat soal mirip" membuat min(10, max(5, jumlah soal paket)) soal (brief 9.4). */
 export const jumlahSoalMirip = (n: number) => Math.min(10, Math.max(5, n));

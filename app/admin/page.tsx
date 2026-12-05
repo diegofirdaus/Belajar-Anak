@@ -13,7 +13,7 @@ import { LoadingCard, RequireLogin } from "@/components/RequireLogin";
 import { useToast } from "@/components/Toast";
 import { api, apiMessage, ApiFailure } from "@/lib/api";
 import { getDevicePlayer } from "@/lib/device";
-import type { PaketPilihan } from "@/lib/soalPilihan";
+import type { PaketDaftar, PaketPilihan } from "@/lib/soalPilihan";
 
 export default function Admin() {
   return <RequireLogin>{() => <ModeAdmin />}</RequireLogin>;
@@ -53,7 +53,7 @@ function ModeAdmin() {
   const [galat, setGalat] = useState<string | null>(null);
   const [sesi, setSesi] = useState<string | null>(null);
   const [layar, setLayar] = useState<Layar>({ jenis: "pin" });
-  const [paket, setPaket] = useState<PaketPilihan[] | null>(null);
+  const [paket, setPaket] = useState<PaketDaftar[] | null>(null);
   const [kelasAwal, setKelasAwal] = useState(5);
   const [peran, setPeran] = useState<"pemilik" | "anggota" | null>(null);
 
@@ -114,7 +114,20 @@ function ModeAdmin() {
     router.push(pid ? `/main/${pid}` : "/pemain");
   }
 
-  async function hapus(p: PaketPilihan) {
+  /** Buka paket di editor: isi lengkapnya diambil dulu (daftar hanya berisi ringkasan). */
+  async function ubah(p: PaketDaftar) {
+    if (!sesi) return;
+    try {
+      const lengkap = await api.ambilPaket(sesi, p.id);
+      setLayar({ jenis: "editor", paket: lengkap });
+      window.scrollTo(0, 0);
+    } catch (e) {
+      if (e instanceof ApiFailure && e.code === "admin_perlu") sesiHabis();
+      else toast(apiMessage(e));
+    }
+  }
+
+  async function hapus(p: PaketDaftar) {
     if (!sesi) return;
     try {
       await api.hapusPaket(sesi, p.id);
@@ -198,7 +211,7 @@ function ModeAdmin() {
         <DaftarPaket
           paket={paket}
           onTambah={() => setLayar({ jenis: "editor", paket: null })}
-          onUbah={(p) => setLayar({ jenis: "editor", paket: p })}
+          onUbah={ubah}
           onHapus={hapus}
         />
       )}

@@ -2,7 +2,7 @@ import "server-only";
 
 import { FieldValue, Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import { db } from "@/lib/firebase/admin";
-import { PAKET_MAKS, judulBawaan, type PaketBaru, type PaketPilihan, type PaketRingkas, type SoalPilihan } from "@/lib/soalPilihan";
+import { PAKET_MAKS, judulBawaan, type PaketBaru, type PaketDaftar, type PaketPilihan, type PaketRingkas, type SoalPilihan } from "@/lib/soalPilihan";
 import { gambarDipakai } from "@/lib/gambarSoal";
 import { bersihkanGambar, klaimGambar } from "./gambarSoal";
 import { ApiError } from "./http";
@@ -32,6 +32,18 @@ export async function daftarPaket(familyId: string): Promise<PaketPilihan[]> {
   return snap.docs
     .map(toPaket)
     .sort((a, b) => a.kelas - b.kelas || a.subject.localeCompare(b.subject, "id") || b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** Daftar ringkas untuk mode admin: urutan sama dengan `daftarPaket`, tanpa bacaan dan soal. */
+export async function daftarPaketRingkas(familyId: string): Promise<PaketDaftar[]> {
+  return (await daftarPaket(familyId)).map((p) => ({ id: p.id, title: p.title, kelas: p.kelas, subject: p.subject, n: p.questions.length, updatedAt: p.updatedAt }));
+}
+
+/** Isi lengkap satu paket (dibuka di editor admin). */
+export async function ambilPaket(familyId: string, id: string): Promise<PaketPilihan> {
+  const d = await koleksi(familyId).doc(id).get();
+  if (!d.exists) throw new ApiError("tidak_ditemukan", "Soal pilihan itu tidak ditemukan. Mungkin sudah dihapus.");
+  return toPaket(d);
 }
 
 const isi = (p: PaketBaru) => ({
