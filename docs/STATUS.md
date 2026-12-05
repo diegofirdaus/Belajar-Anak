@@ -185,7 +185,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 - Uji: `api16-test.mjs` (model/effort per level, prompt KSN/OSN/tantangan, campuran, validasi, jatah 3/hari, hadiah, riwayat & statistik), `olimpiade-ui-test.js` (form, label per mapel, memuat, hasil, riwayat di 390px), `latihan-test.ts` & `latihan-ui-test.js` disesuaikan.
 - Perkiraan biaya: satu paket olimpiade dengan Opus jauh lebih mahal dari paket Sonnet (berpikir panjang); karena itu jatahnya kecil. Pantau `logAi` setelah dicoba.
 
-## Soal bergambar dari bacaan — di `pengembangan`, BELUM dicoba pemilik
+## Soal bergambar dari bacaan — SELESAI, sudah dicoba pemilik (berhasil), dirilis lewat PR ke main
 
 Permintaan ibu: soal dari halaman materi bertabel bergambar (mis. Seni Rupa SD 5, tabel simpul/ikatan: Nama | Kegunaan | Gambar).
 
@@ -195,7 +195,7 @@ Permintaan ibu: soal dari halaman materi bertabel bergambar (mis. Seni Rupa SD 5
 - Editor memotong gambarnya otomatis (`potongGambar`) → `gambarBaru`; kalau gagal, kotak pemotong dibuka. Disimpan seperti gambar soal biasa (hanya potongan).
 - Uji: `api17` (gambar materi, gambarRef), `gambar-bacaan-ui-test.js` (potongan sesuai nomor, anak melihat gambar).
 
-## Halaman materi bertabel & bergambar bisa jadi bacaan — di `pengembangan`, BELUM dicoba pemilik
+## Halaman materi bertabel & bergambar bisa jadi bacaan — SELESAI, dirilis lewat PR ke main
 
 Masukan (4 Des 2026, buku Seni Rupa SD 5 "Jenis-Jenis Simpul/Ikatan": tabel Nama | Kegunaan | Gambar, dengan coretan pensil): "tulisannya tidak terbaca terus".
 - Mode "Soal sudah ada" + foto/PDF tanpa soal (halaman materi): pesan menyarankan, dan tombol **"Buat soal dari bacaan ini"** memindahkan ke mode bacaan lalu menyalin bacaan dari file yang sama (tanpa unggah ulang).
