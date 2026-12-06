@@ -188,6 +188,7 @@ Masukan istri pemilik: soal sulit terlalu gampang, ingin soal bergaya olimpiade 
 ## Mapel Khalipro — SELESAI, dirilis lewat PR ke main
 
 Permintaan pemilik: pilihan pelajaran "Khalipro" (pelajaran khusus sekolah). Ditambahkan di SD/SMP/SMA sebelum "Lainnya". Isinya belum dijelaskan pemilik, jadi prompt AI (lewat `aturanIslam`, yang juga menampung aturan mapel khusus) melarang AI mengarang istilah/fakta Khalipro: latihan AI hanya sesuai topik yang diketik, soal mirip/bacaan hanya dari bahan orang tua. Uji: `api17`.
+- Keputusan pemilik: semua soal dan jawaban Khalipro berbahasa Inggris (teks soal, pilihan, contoh jawaban, poin esai, item menjodohkan), juga untuk soal dari bacaan berbahasa Indonesia; "explain" tetap Bahasa Indonesia (sama seperti Islamic Studies, `soalBerbahasaInggris`).
 
 ## Batas paket soal pilihan 100 → 1000 — SELESAI, regresi penuh lulus, dirilis lewat PR ke main
 
