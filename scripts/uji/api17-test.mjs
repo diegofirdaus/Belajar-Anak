@@ -125,5 +125,12 @@ r = await post('/api/soal/mirip', A.token, { pemainId: raka.id, setId: pk.body.p
 ok(r.status === 201 && prompt(terakhir()).includes('kecuali menyalin persis yang ada di contoh soal orang tua'), 'soal mirip PAI: kutipan Arab hanya dari contoh');
 ok((await post('/api/soal', A.token, { pemainId: raka.id, mapel: 'Pendidikan Agama Islam', topik: 'shalat', level: 'sulit', n: 5 })).status === 201, 'PAI tersedia untuk SD');
 
+// ---------- Mapel Khalipro (pelajaran khusus sekolah) ----------
+r = await post('/api/soal', A.token, { pemainId: raka.id, mapel: 'Khalipro', topik: 'adab berteman', level: 'mudah', n: 5 });
+ok(r.status === 201 && prompt(terakhir()).includes('Khusus Khalipro') && prompt(terakhir()).includes('Jangan mengarang istilah'), 'Khalipro: latihan AI tersedia, AI tidak mengarang isi Khalipro');
+r = await soalBacaan({ mapel: 'Khalipro', n: 5, esai: 0 });
+ok(r.status === 200 && prompt(terakhir()).includes('Buat soal hanya dari bacaan yang diberikan'), 'Khalipro: soal dari bacaan');
+ok((await post('/api/admin/soal-pilihan', A.token, { title: 'Khalipro 1', kelas: 5, subject: 'Khalipro', sourceText: '1. a', questions: [{ q: 'Soal?', options: ['a', 'b', 'c', 'd'], answer: 0, explain: '', keyGuessed: false, optionsAdded: false }] }, sesi)).status === 201, 'Khalipro: paket soal pilihan bisa disimpan');
+
 console.log(fail ? `\n${fail} GAGAL` : '\nSemua lulus');
 process.exit(fail ? 1 : 0);
