@@ -128,8 +128,9 @@ ok((await post('/api/soal', A.token, { pemainId: raka.id, mapel: 'Pendidikan Aga
 // ---------- Mapel Khalipro (pelajaran khusus sekolah) ----------
 r = await post('/api/soal', A.token, { pemainId: raka.id, mapel: 'Khalipro', topik: 'adab berteman', level: 'mudah', n: 5 });
 ok(r.status === 201 && prompt(terakhir()).includes('Khusus Khalipro') && prompt(terakhir()).includes('Jangan mengarang istilah'), 'Khalipro: latihan AI tersedia, AI tidak mengarang isi Khalipro');
+ok(prompt(terakhir()).includes('SEMUA soal dan jawaban dalam bahasa Inggris') && prompt(terakhir()).includes('- Bahasa Inggris sederhana yang jelas') && !prompt(terakhir()).includes('- Bahasa Indonesia yang jelas'), 'Khalipro: soal & jawaban berbahasa Inggris (latihan AI)');
 r = await soalBacaan({ mapel: 'Khalipro', n: 5, esai: 0 });
-ok(r.status === 200 && prompt(terakhir()).includes('Buat soal hanya dari bacaan yang diberikan'), 'Khalipro: soal dari bacaan');
+ok(r.status === 200 && prompt(terakhir()).includes('Buat soal hanya dari bacaan yang diberikan') && prompt(terakhir()).includes('walaupun bacaan berbahasa Indonesia') && prompt(terakhir()).includes('- Soal dan pilihan ditulis dalam bahasa Inggris') && !prompt(terakhir()).includes('bahasa yang sama dengan bacaan'), 'Khalipro: soal dari bacaan berbahasa Inggris walau bacaannya Indonesia');
 ok((await post('/api/admin/soal-pilihan', A.token, { title: 'Khalipro 1', kelas: 5, subject: 'Khalipro', sourceText: '1. a', questions: [{ q: 'Soal?', options: ['a', 'b', 'c', 'd'], answer: 0, explain: '', keyGuessed: false, optionsAdded: false }] }, sesi)).status === 201, 'Khalipro: paket soal pilihan bisa disimpan');
 
 console.log(fail ? `\n${fail} GAGAL` : '\nSemua lulus');

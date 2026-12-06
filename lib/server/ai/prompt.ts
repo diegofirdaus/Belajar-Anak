@@ -25,12 +25,16 @@ function kriteriaLevel(level: Level, kl: string): string[] {
  * ayat/hadits berhuruf Arab yang panjang hanya dari bahan orang tua; AI tidak menulisnya dari ingatan.
  * `kutipanDari`: sumber kutipan Arab yang boleh disalin (bahan orang tua), kalau ada.
  */
+/** Mapel yang soal dan jawabannya berbahasa Inggris (keputusan pemilik); "explain" tetap Bahasa Indonesia. */
+const soalBerbahasaInggris = (mapel: string) => mapel === "Islamic Studies" || mapel === "Khalipro";
+
 /** Aturan khusus per mapel (Islam, dan Khalipro: pelajaran khusus sekolah yang isinya tidak dikenal umum). */
 function aturanIslam(mapel: string, u: number, kutipanDari?: string): string[] {
   if (mapel === "Khalipro")
     return [
       `Khusus Khalipro:`,
       `- Khalipro adalah mata pelajaran khusus dari sekolah anak; isinya mungkin tidak kamu kenal. ${kutipanDari ? `Buat soal hanya dari ${kutipanDari} yang diberikan.` : "Buat soal hanya tentang topik yang diberikan, dengan pengetahuan umum yang benar dan sesuai usia."} Jangan mengarang istilah, nama program, tokoh, atau fakta tentang Khalipro.`,
+      `- SEMUA soal dan jawaban dalam bahasa Inggris sederhana sesuai anak usia ${u} tahun: teks soal, pilihan jawaban, contoh jawaban, poin jawaban esai, dan item menjodohkan${kutipanDari ? `, walaupun ${kutipanDari} berbahasa Indonesia` : ""}. Hanya "explain" yang ditulis dalam Bahasa Indonesia.`,
     ];
   if (!mapelIslam(mapel)) return [];
   return [
@@ -66,7 +70,7 @@ export function promptSoalBaru(p: { kelas: number; mapel: string; topik: string;
     ...kriteriaLevel(p.level, kl),
     ...aturanIslam(p.mapel, u),
     `Aturan:`,
-    `- ${p.mapel === "Islamic Studies" ? "Bahasa Inggris sederhana" : "Bahasa Indonesia"} yang jelas dan sesuai untuk usia ${u}-${u + 1} tahun.`,
+    `- ${soalBerbahasaInggris(p.mapel) ? "Bahasa Inggris sederhana" : "Bahasa Indonesia"} yang jelas dan sesuai untuk usia ${u}-${u + 1} tahun.`,
     `- Tepat 4 pilihan, tepat satu yang benar, pengecoh masuk akal. Sebar posisi jawaban benar secara acak.`,
     `- Setiap soal berbeda, tidak mengulang ide yang sama.`,
     `- "explain": ${p.level === "sulit" ? "2-4" : "1-3"} kalimat yang mudah dipahami anak usia ${u} tahun. Jika ada hitungan, tunjukkan langkahnya. Nada ramah dan menyemangati. Jangan menyebut huruf pilihan (A/B/C/D).`,
@@ -161,7 +165,7 @@ export function promptOlimpiade(p: { kelas: number; mapel: string; topik: string
         ]
       : []),
     `Aturan:`,
-    inggris || p.mapel === "Islamic Studies"
+    inggris || soalBerbahasaInggris(p.mapel)
       ? `- Kalimat soal jelas dan tidak ambigu; setiap syarat harus tegas.`
       : `- Bahasa Indonesia yang jelas dan tidak ambigu. Kalimat soal boleh panjang, tetapi setiap syarat harus tegas.`,
     `- Tepat 4 pilihan, tepat satu yang benar. Sebar posisi jawaban benar secara acak.`,
@@ -352,7 +356,7 @@ export function promptSoalMirip(p: {
     `Setiap soal baru harus bisa dikerjakan tanpa teks atau gambar lain. Kalau soal contoh memakai bacaan/kutipan, tulis bacaan baru yang singkat (2-4 kalimat) langsung di dalam teks soal; jangan menulis "kutipan di atas" tanpa menyertakan kutipannya.`,
     ...aturanIslam(p.mapel, u, "contoh soal orang tua"),
     `Aturan:`,
-    `- ${p.mapel === "Islamic Studies" ? "Bahasa Inggris sederhana" : "Bahasa Indonesia"} yang jelas dan sesuai untuk usia ${u}-${u + 1} tahun.`,
+    `- ${soalBerbahasaInggris(p.mapel) ? "Bahasa Inggris sederhana" : "Bahasa Indonesia"} yang jelas dan sesuai untuk usia ${u}-${u + 1} tahun.`,
     `- Tepat 4 pilihan, tepat satu yang benar, pengecoh masuk akal. Sebar posisi jawaban benar secara acak.`,
     `- Setiap soal berbeda, tidak mengulang ide yang sama.`,
     `- "explain": 1-3 kalimat yang mudah dipahami anak usia ${u} tahun. Jika ada hitungan, tunjukkan langkahnya. Nada ramah dan menyemangati. Jangan menyebut huruf pilihan (A/B/C/D).`,
@@ -501,8 +505,8 @@ export function promptSoalBacaan(p: {
     `- Setiap jawaban benar HARUS didukung isi bacaan. Jangan menanyakan fakta yang tidak ada di bacaan${admin && p.wajib?.length ? " (kecuali hal wajib dari orang tua di atas)" : ""}.`,
     `- Sebar soal ke seluruh bagian bacaan, jangan menumpuk di paragraf pertama. Setiap soal menanyakan hal yang berbeda.`,
     `- Jangan menyalin paragraf panjang ke dalam soal; cukup sebut bagian yang dimaksud (misalnya "Menurut paragraf kedua, ...").`,
-    inggris
-      ? `- Bacaan berbahasa Inggris: soal dan pilihan ditulis dalam bahasa Inggris; "explain" dalam Bahasa Indonesia.`
+    inggris || p.mapel === "Khalipro"
+      ? `- ${inggris ? "Bacaan berbahasa Inggris: soal" : "Soal"} dan pilihan ditulis dalam bahasa Inggris; "explain" dalam Bahasa Indonesia.`
       : `- Soal ditulis dalam bahasa yang sama dengan bacaan; "explain" dalam Bahasa Indonesia yang mudah dipahami anak usia ${u} tahun.`,
     `- ${ATURAN_ARAB} Kutipan berhuruf Arab di soal hanya boleh diambil dari bacaan.`,
     `- Pilihan ganda: tepat 4 pilihan, tepat satu yang benar, pengecoh masuk akal. Sebar posisi jawaban benar secara acak.`,
