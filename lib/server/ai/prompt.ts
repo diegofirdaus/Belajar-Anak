@@ -25,7 +25,13 @@ function kriteriaLevel(level: Level, kl: string): string[] {
  * ayat/hadits berhuruf Arab yang panjang hanya dari bahan orang tua; AI tidak menulisnya dari ingatan.
  * `kutipanDari`: sumber kutipan Arab yang boleh disalin (bahan orang tua), kalau ada.
  */
+/** Aturan khusus per mapel (Islam, dan Khalipro: pelajaran khusus sekolah yang isinya tidak dikenal umum). */
 function aturanIslam(mapel: string, u: number, kutipanDari?: string): string[] {
+  if (mapel === "Khalipro")
+    return [
+      `Khusus Khalipro:`,
+      `- Khalipro adalah mata pelajaran khusus dari sekolah anak; isinya mungkin tidak kamu kenal. ${kutipanDari ? `Buat soal hanya dari ${kutipanDari} yang diberikan.` : "Buat soal hanya tentang topik yang diberikan, dengan pengetahuan umum yang benar dan sesuai usia."} Jangan mengarang istilah, nama program, tokoh, atau fakta tentang Khalipro.`,
+    ];
   if (!mapelIslam(mapel)) return [];
   return [
     `Khusus ${mapel}:`,
